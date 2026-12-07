@@ -1,7 +1,7 @@
 node_modules/
 dist/
 .test-dist/
-*.tgz
+/openclaw-parcel-*.tgz
 .cache/
 *.tsbuildinfo
 package-lock.json

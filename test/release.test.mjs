@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, cpSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, cpSync, statSync, rmSync, unlinkSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
@@ -44,28 +44,47 @@ test("inspector is locked and invoked locally without an implicit download", () 
   assert.match(readFileSync(".github/workflows/plugin-inspector.yml", "utf8"), /npm run plugin:ci/);
 });
 
-test("test compilation preserves package output", () => {
+test("test compilation preserves package output", (t) => {
+  const output = mkdtempSync(join(tmpdir(), "parcel-test-build-"));
+  t.after(() => rmSync(output, { recursive: true, force: true }));
+  const sharedOutput = resolve(".test-dist", "lib", "api-client.js");
+  const sharedModifiedAt = statSync(sharedOutput).mtimeMs;
   const sentinel = resolve("dist", "test-build-sentinel");
   mkdirSync("dist", { recursive: true });
   writeFileSync(sentinel, "package output");
+  t.after(() => unlinkSync(sentinel));
   const pkg = JSON.parse(readFileSync("package.json", "utf8"));
-  execFileSync("npm", ["run", pkg.scripts["build:test"] ? "build:test" : "build"], { stdio: "pipe" });
+  execFileSync("npm", ["run", pkg.scripts["build:test"] ? "build:test" : "build", "--", "--outDir", output], { stdio: "pipe" });
+  assert.match(readFileSync(join(output, "lib", "api-client.js"), "utf8"), /ParcelAPIClient/);
   assert.equal(readFileSync(sentinel, "utf8"), "package output");
+  assert.equal(statSync(sharedOutput).mtimeMs, sharedModifiedAt, "must not rewrite modules imported by parallel tests");
 });
 
-test("packaging builds its own output without replacing shared dist", () => {
+test("future vendored archives remain visible to Git", () => {
+  const vendor = spawnSync("git", ["check-ignore", "--no-index", "vendor/npm-future-security.tgz"]);
+  assert.equal(vendor.status, 1);
+  const output = spawnSync("git", ["check-ignore", "--no-index", "openclaw-parcel-future.tgz"]);
+  assert.equal(output.status, 0);
+});
+
+test("packaging builds its own output without replacing shared dist", (t) => {
   const directory = mkdtempSync(join(tmpdir(), "parcel-pack-test-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
   const sentinel = resolve("dist", "pack-sentinel");
   mkdirSync("dist", { recursive: true });
   writeFileSync(sentinel, "shared output");
+  t.after(() => unlinkSync(sentinel));
   const pkg = JSON.parse(readFileSync("package.json", "utf8"));
   if (pkg.scripts["pack:isolated"]) {
-    execFileSync("npm", ["run", "pack:isolated", "--", directory], { stdio: "pipe" });
+    execFileSync("npm", ["run", "pack:isolated", "--", directory], {
+      stdio: "pipe", env: { ...process.env, TMPDIR: directory, TMP: directory, TEMP: directory },
+    });
   } else {
     execFileSync("npm", ["pack", "--pack-destination", directory], { stdio: "pipe" });
   }
   assert.equal(readFileSync(sentinel, "utf8"), "shared output");
   const archive = join(directory, `openclaw-parcel-${pkg.version}.tgz`);
+  assert.deepEqual(readdirSync(directory), [`openclaw-parcel-${pkg.version}.tgz`], "staging directory must be cleaned after packing");
   const contents = execFileSync("tar", ["-tzf", archive], { encoding: "utf8" });
   assert.match(contents, /package\/dist\/index.js/);
   assert.doesNotMatch(contents, /sentinel/);
