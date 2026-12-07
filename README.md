@@ -2,6 +2,16 @@
 
 OpenClaw plugin for [Parcel](https://parcelapp.net) package delivery tracking.
 
+## Development and packaging
+
+`npm test` compiles into `.test-dist/`, leaving package output in `dist/` alone.
+Use `npm run pack:isolated -- <output-directory>` to create a tarball from a
+separate source snapshot. This is also the npm release workflow's packaging
+command and can run alongside builds and tests. The snapshot uses tracked files,
+including working-tree edits, so add new source files to Git before packaging.
+Plain `npm pack` still runs the normal `prepack` build in the current checkout;
+use the isolated command when other work may run concurrently.
+
 ## Install
 
 ```bash

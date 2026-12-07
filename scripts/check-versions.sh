@@ -11,18 +11,23 @@ if ! command -v jq >/dev/null 2>&1; then
   exit 2
 fi
 
-read -r v_pkg         < <(jq -r '.version'            package.json)
-read -r v_marketplace < <(jq -r '.plugins[0].version' marketplace.json)
+read_version() {
+  local file="$1" query="$2" version
+  if ! version=$(jq -er "$query | select(type == \"string\" and length > 0)" "$file"); then
+    echo "error: $file must contain a nonempty string version" >&2
+    return 1
+  fi
+  printf '%s' "$version"
+}
+v_pkg=$(read_version package.json '.version')
+v_marketplace=$(read_version marketplace.json '.plugins[0].version')
 
 printf "%-40s %s\n" "File" "Version"
 printf "%-40s %s\n" "----" "-------"
 printf "%-40s %s\n" "package.json"       "$v_pkg"
 printf "%-40s %s\n" "marketplace.json"   "$v_marketplace"
 
-all="$v_pkg $v_marketplace"
-uniq=$(printf '%s\n' $all | sort -u | wc -l | tr -d ' ')
-
-if [ "$uniq" != "1" ]; then
+if [ "$v_pkg" != "$v_marketplace" ]; then
   echo
   echo "FAIL: version sources disagree." >&2
   exit 1

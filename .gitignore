@@ -1,5 +1,7 @@
 node_modules/
 dist/
+.test-dist/
+*.tgz
 .cache/
 *.tsbuildinfo
 package-lock.json

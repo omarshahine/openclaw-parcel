@@ -18,7 +18,7 @@ function makeChange(
   before: unknown,
   after: unknown
 ): ParcelChange {
-  const semantic = { parcelKey, kind, before, after };
+  const semantic = { parcelKey, kind, occurredAt, before, after };
   return {
     changeId: stableId("change", semantic),
     parcelKey,
