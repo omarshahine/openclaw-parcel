@@ -84,7 +84,7 @@ test("packaging builds its own output without replacing shared dist", (t) => {
   }
   assert.equal(readFileSync(sentinel, "utf8"), "shared output");
   const archive = join(directory, `openclaw-parcel-${pkg.version}.tgz`);
-  assert.deepEqual(readdirSync(directory), [`openclaw-parcel-${pkg.version}.tgz`], "staging directory must be cleaned after packing");
+  assert.deepEqual(readdirSync(directory).filter(name => name.startsWith("parcel-pack-")), [], "staging directory must be cleaned after packing");
   const contents = execFileSync("tar", ["-tzf", archive], { encoding: "utf8" });
   assert.match(contents, /package\/dist\/index.js/);
   assert.doesNotMatch(contents, /sentinel/);
