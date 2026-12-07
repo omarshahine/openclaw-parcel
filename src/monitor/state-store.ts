@@ -47,6 +47,56 @@ export const DEFAULT_RETENTION: StateRetention = {
   unifiEventDays: 7,
 };
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function strings(record: Record<string, unknown>, fields: string[]): boolean {
+  return fields.every(field => typeof record[field] === "string");
+}
+
+function optionalStrings(record: Record<string, unknown>, fields: string[]): boolean {
+  return fields.every(field => record[field] === undefined || typeof record[field] === "string");
+}
+
+function nonnegativeInteger(value: unknown): boolean {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+function validObservation(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  return strings(value, ["parcelKey", "carrierCode", "trackingNumber", "description", "observedAt", "observationHash"]) &&
+    Number.isInteger(value.statusCode) &&
+    [value.expectedAt, value.expectedEndAt].every(item => item === null || typeof item === "string") &&
+    (value.latestEvent === null || (isRecord(value.latestEvent) &&
+      strings(value.latestEvent, ["description", "occurredAt"]) &&
+      (value.latestEvent.location === null || typeof value.latestEvent.location === "string")));
+}
+
+function validateMaps(state: Record<string, unknown>): void {
+  const validators: Record<string, (value: Record<string, unknown>, key: string) => boolean> = {
+    parcels: (value, key) => strings(value, ["parcelKey", "firstSeenAt", "lastSeenAt"]) &&
+      value.parcelKey === key && typeof value.active === "boolean" &&
+      nonnegativeInteger(value.consecutiveMissingPolls) && optionalStrings(value, ["inactiveAt"]) &&
+      validObservation(value.latest) && (value.latest as Record<string, unknown>).parcelKey === key,
+    changes: (value, key) => strings(value, ["changeId", "parcelKey", "occurredAt"]) &&
+      value.changeId === key && ["first_seen", "status_changed", "expected_changed", "latest_event_changed", "inactive", "reactivated"].includes(String(value.kind)) &&
+      Object.hasOwn(value, "before") && Object.hasOwn(value, "after"),
+    notifications: (value, key) => strings(value, ["notificationId", "createdAt"]) &&
+      value.notificationId === key && ["pending", "acknowledged"].includes(String(value.status)) &&
+      optionalStrings(value, ["acknowledgedAt", "lastAttemptAt"]) && nonnegativeInteger(value.attemptCount) &&
+      Array.isArray(value.changeIds) && value.changeIds.every(id => typeof id === "string") && isRecord(value.payload),
+    unifiEvents: (value, key) => strings(value, ["eventId", "receivedAt", "updatedAt", "stage", "expiresAt"]) &&
+      value.eventId === key && isRecord(value.data),
+  };
+  for (const [field, valid] of Object.entries(validators)) {
+    const map = state[field];
+    if (!isRecord(map) || !Object.entries(map).every(([key, value]) => isRecord(value) && valid(value, key))) {
+      throw new Error(`state ${field} must be a record of valid entries`);
+    }
+  }
+}
+
 function validateState(value: unknown): MonitorState {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new Error("state root must be an object");
@@ -56,12 +106,14 @@ function validateState(value: unknown): MonitorState {
     throw new Error(`unsupported schema version ${String(state.schemaVersion)}`);
   }
   if (
-    typeof state.revision !== "number" ||
+    !nonnegativeInteger(state.revision) ||
     typeof state.createdAt !== "string" ||
     typeof state.updatedAt !== "string" ||
     typeof state.baselineEstablished !== "boolean" ||
-    !state.pollControl ||
+    !isRecord(state.pollControl) ||
     !Array.isArray(state.pollControl.requestAttempts) ||
+    !state.pollControl.requestAttempts.every(at => typeof at === "string") ||
+    !optionalStrings(state.pollControl, ["lastAttemptAt", "lastSuccessAt", "lastFailureAt", "lastFailure", "nextAllowedAt"]) ||
     !state.parcels ||
     !state.changes ||
     !state.notifications ||
@@ -69,6 +121,7 @@ function validateState(value: unknown): MonitorState {
   ) {
     throw new Error("state is missing required fields");
   }
+  validateMaps(value as Record<string, unknown>);
   return state as MonitorState;
 }
 

@@ -44,7 +44,9 @@ jobs:
           npm run build
 
       - name: Publish to NPM (OIDC trusted publishing)
-        run: npm publish --provenance --access public
+        run: |
+          npm run pack:isolated -- "$RUNNER_TEMP"
+          npm publish "$RUNNER_TEMP/openclaw-parcel-${GITHUB_REF_NAME#v}.tgz" --provenance --access public
 
       - name: Verify
-        run: npm view openclaw-parcel version
+        run: bash scripts/verify-registry.sh

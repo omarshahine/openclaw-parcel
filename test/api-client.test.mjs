@@ -5,8 +5,8 @@ import {
   ParcelAPIClient,
   ParcelAPIError,
   ParcelAPIValidationError,
-} from "../dist/lib/api-client.js";
-import { STATUS_CODES } from "../dist/lib/carriers.js";
+} from "../.test-dist/lib/api-client.js";
+import { STATUS_CODES } from "../.test-dist/lib/carriers.js";
 
 function jsonResponse(body, init = {}) {
   return new Response(JSON.stringify(body), {
@@ -66,6 +66,24 @@ test("HTTP errors preserve status and Retry-After without retrying", async () =>
 test("malformed successful responses fail validation", async () => {
   const client = new ParcelAPIClient("test-key", {
     fetch: async () => jsonResponse({ success: true, deliveries: [{}] }),
+  });
+  await assert.rejects(client.getDeliveries(), ParcelAPIValidationError);
+});
+
+test("unsuccessful envelopes preserve the application error without delivery data", async () => {
+  for (const deliveries of [undefined, null, [{}]]) {
+    const client = new ParcelAPIClient("test-key", {
+      fetch: async () => jsonResponse({ success: false, error_message: "Request rejected", deliveries }),
+    });
+    assert.deepEqual(await client.getDeliveries(), {
+      success: false, error_message: "Request rejected", deliveries: [],
+    });
+  }
+});
+
+test("successful envelopes still require a deliveries array", async () => {
+  const client = new ParcelAPIClient("test-key", {
+    fetch: async () => jsonResponse({ success: true }),
   });
   await assert.rejects(client.getDeliveries(), ParcelAPIValidationError);
 });

@@ -4,13 +4,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 
-import { applyObservations } from "../dist/monitor/diff.js";
-import { createEmptyMonitorState, normalizeDelivery } from "../dist/monitor/model.js";
+import { applyObservations } from "../.test-dist/monitor/diff.js";
+import { createEmptyMonitorState, normalizeDelivery } from "../.test-dist/monitor/model.js";
 import {
   FileMonitorStateStore,
   MonitorStateBusyError,
   MonitorStateCorruptError,
-} from "../dist/monitor/state-store.js";
+} from "../.test-dist/monitor/state-store.js";
 
 const firstTime = "2026-01-01T00:00:00.000Z";
 const secondTime = "2026-01-01T01:00:00.000Z";
@@ -67,4 +67,67 @@ test("corrupt state is quarantined and never treated as empty", async () => {
   const store = new FileMonitorStateStore(directory);
   await writeFile(store.statePath, "not-json", "utf8");
   await assert.rejects(store.load(), MonitorStateCorruptError);
+});
+
+test("repeated transitions retain each occurrence and replay deterministically", () => {
+  let state = createEmptyMonitorState(firstTime);
+  const ids = [];
+  for (const [hour, status] of [2, 4, 2, 4].entries()) {
+    const at = `2026-01-01T0${hour}:00:00.000Z`;
+    const observation = normalizeDelivery(delivery(status), at);
+    const result = applyObservations(state, [observation], at);
+    assert.deepEqual(applyObservations(state, [observation], at).changes, result.changes);
+    ids.push(...result.changes.map(change => change.changeId));
+    state = result.state;
+  }
+  assert.equal(new Set(ids).size, 4);
+  assert.equal(Object.keys(state.changes).length, 4);
+});
+
+test("malformed state maps and entries are quarantined without losing their bytes", async () => {
+  for (const field of ["parcels", "changes", "notifications", "unifiEvents"]) {
+    for (const value of [[], "invalid", 1, { fixture: null }, { fixture: {} }]) {
+      const directory = await mkdtemp(join(tmpdir(), "parcel-invalid-map-"));
+      const store = new FileMonitorStateStore(directory);
+      const bytes = JSON.stringify({ ...createEmptyMonitorState(firstTime), [field]: value });
+      await writeFile(store.statePath, bytes);
+      let corruption;
+      await assert.rejects(store.load(), error => {
+        corruption = error;
+        return error instanceof MonitorStateCorruptError;
+      });
+      assert.equal(await readFile(corruption.quarantinePath, "utf8"), bytes);
+    }
+  }
+});
+
+test("valid populated state loads with legacy change IDs intact", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "parcel-populated-"));
+  const store = new FileMonitorStateStore(directory);
+  const state = applyObservations(createEmptyMonitorState(firstTime),
+    [normalizeDelivery(delivery(), firstTime)], firstTime).state;
+  const change = Object.values(state.changes)[0];
+  state.changes = { legacy: { ...change, changeId: "legacy" } };
+  state.notifications.notice = {
+    notificationId: "notice", status: "pending", createdAt: firstTime,
+    attemptCount: 0, changeIds: ["legacy"], payload: {},
+  };
+  state.unifiEvents.event = {
+    eventId: "event", receivedAt: firstTime, updatedAt: firstTime,
+    stage: "received", expiresAt: secondTime, data: {},
+  };
+  await writeFile(store.statePath, JSON.stringify(state));
+  assert.deepEqual(await store.load(), state);
+  for (const mutate of [
+    copy => { Object.values(copy.parcels)[0].latest.statusCode = "invalid"; },
+    copy => { copy.notifications.notice.changeIds = [null]; },
+    copy => { copy.unifiEvents.event.data = []; },
+    copy => { copy.changes.legacy.occurredAt = null; },
+    copy => { copy.pollControl.requestAttempts = [null]; },
+  ]) {
+    const invalid = structuredClone(state);
+    mutate(invalid);
+    await writeFile(store.statePath, JSON.stringify(invalid));
+    await assert.rejects(store.load(), MonitorStateCorruptError);
+  }
 });

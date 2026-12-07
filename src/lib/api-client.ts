@@ -128,6 +128,9 @@ function parseDeliveriesResponse(value: unknown): ParcelDeliveriesResponse {
   if (!isRecord(value) || typeof value.success !== "boolean") {
     throw new ParcelAPIValidationError("Parcel API response must include boolean success");
   }
+  if (!value.success) {
+    return { success: false, error_message: optionalString(value.error_message, "error_message"), deliveries: [] };
+  }
   if (!Array.isArray(value.deliveries)) {
     throw new ParcelAPIValidationError("Parcel API response must include deliveries array");
   }
