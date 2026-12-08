@@ -1,8 +1,8 @@
 {
   "archive": "npm-12.2.1-security.20261208.tgz",
   "packageVersion": "12.2.1+security.20261208",
-  "sha256": "22cbb8667cec9b02b1001a62c20d34848abdd8bb4bd1148f5591b035b8cfcc22",
-  "integrity": "sha512-WIkydUou01KMSavy5G4BxFevsKtECa9uTGOawz5HFup30u13sijCXORWkFrJU2FcUe+GRn9DvJOt/V9uFPks8Q==",
+  "sha256": "ee3c3331cb5817c033cd28074eada79f2bfc05db458b6f46034f3efe30add729",
+  "integrity": "sha512-8xv5TaZRmVlR523O5u4xPF3florlr4WTaxyRwVEhxYBV0qR/xuK2ZUvHA1Txp2FWCBa0gCZoCa5Vyk2F9ShQ+w==",
   "sources": [
     {
       "name": "npm",
@@ -53,12 +53,6 @@
       "integrity": "sha512-to/OxuCk5DeVONcjjODT7aeoRq5NIPPlfPc0tNML+wLlnf6u5BcJz97Uukv3pT3jzorkFhUevylkAiBr+ZmV2w=="
     },
     {
-      "name": "cross-spawn",
-      "version": "7.1.2",
-      "tarball": "https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.1.2.tgz",
-      "integrity": "sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg=="
-    },
-    {
       "name": "brace-expansion",
       "version": "5.0.12",
       "tarball": "https://registry.npmjs.org/brace-expansion/-/brace-expansion-5.0.12.tgz",
@@ -69,36 +63,6 @@
       "version": "4.0.4",
       "tarball": "https://registry.npmjs.org/balanced-match/-/balanced-match-4.0.4.tgz",
       "integrity": "sha512-BLrgEcRTwX2o6gGxGOCNyMvGSp35YofuYzw9h1IMTRmKqttAZZVU67bdb9Pr2vUHA8+j3i2tJfjO6C6+4myGTA=="
-    },
-    {
-      "name": "which",
-      "version": "2.0.2",
-      "tarball": "https://registry.npmjs.org/which/-/which-2.0.2.tgz",
-      "integrity": "sha512-BLI3Tl1TW3Pvl70l3yq3Y64i+awpwXqsGBYWkkqMtnbXgrMD+yj7rhW0kuEDxzJaYXGjEW5ogapKNMEKNMjibA=="
-    },
-    {
-      "name": "path-key",
-      "version": "3.1.1",
-      "tarball": "https://registry.npmjs.org/path-key/-/path-key-3.1.1.tgz",
-      "integrity": "sha512-ojmeN0qd+y0jszEtoY48r0Peq5dwMEkIlCOu6Q5f41lfkswXuKtYrhgoTpLnyIcHm24Uhqx+5Tqm2InSwLhE6Q=="
-    },
-    {
-      "name": "shebang-command",
-      "version": "2.0.0",
-      "tarball": "https://registry.npmjs.org/shebang-command/-/shebang-command-2.0.0.tgz",
-      "integrity": "sha512-kHxr2zZpYtdmrN1qDjrrX/Z1rR1kG8Dx+gkpK1G4eXmvXswmcE1hTWBWYUzlraYw1/yZp6YuDY77YtvbN0dmDA=="
-    },
-    {
-      "name": "shebang-regex",
-      "version": "3.0.0",
-      "tarball": "https://registry.npmjs.org/shebang-regex/-/shebang-regex-3.0.0.tgz",
-      "integrity": "sha512-7++dFhtcx3353uBaq8DDR4NuxBetBzC7ZQOhmTQInHEd6bSrXdiEyzCvG07Z44UYdLShWUyXt5M/yhz8ekcb1A=="
-    },
-    {
-      "name": "isexe",
-      "version": "2.0.0",
-      "tarball": "https://registry.npmjs.org/isexe/-/isexe-2.0.0.tgz",
-      "integrity": "sha512-RHxMLp9lnKHGHRng9QFhRCMbYAcVpn69smSGcq3f36xjgVVWThj4qqLbTLlq7Ssj8B+fIQ1EuCEGI2lKsyQeIw=="
     }
   ],
   "changedFiles": [
@@ -157,43 +121,6 @@
     "node_modules/brace-expansion/dist/esm/index.d.ts.map",
     "node_modules/brace-expansion/dist/esm/index.js.map",
     "node_modules/cacache/package.json",
-    "node_modules/cross-spawn/LICENSE",
-    "node_modules/cross-spawn/README.md",
-    "node_modules/cross-spawn/index.js",
-    "node_modules/cross-spawn/lib/enoent.js",
-    "node_modules/cross-spawn/lib/parse.js",
-    "node_modules/cross-spawn/lib/util/escape.js",
-    "node_modules/cross-spawn/lib/util/readShebang.js",
-    "node_modules/cross-spawn/lib/util/resolveCommand.js",
-    "node_modules/cross-spawn/node_modules/isexe/.npmignore",
-    "node_modules/cross-spawn/node_modules/isexe/LICENSE",
-    "node_modules/cross-spawn/node_modules/isexe/README.md",
-    "node_modules/cross-spawn/node_modules/isexe/index.js",
-    "node_modules/cross-spawn/node_modules/isexe/mode.js",
-    "node_modules/cross-spawn/node_modules/isexe/package.json",
-    "node_modules/cross-spawn/node_modules/isexe/test/basic.js",
-    "node_modules/cross-spawn/node_modules/isexe/windows.js",
-    "node_modules/cross-spawn/node_modules/path-key/index.d.ts",
-    "node_modules/cross-spawn/node_modules/path-key/index.js",
-    "node_modules/cross-spawn/node_modules/path-key/license",
-    "node_modules/cross-spawn/node_modules/path-key/package.json",
-    "node_modules/cross-spawn/node_modules/path-key/readme.md",
-    "node_modules/cross-spawn/node_modules/shebang-command/index.js",
-    "node_modules/cross-spawn/node_modules/shebang-command/license",
-    "node_modules/cross-spawn/node_modules/shebang-command/package.json",
-    "node_modules/cross-spawn/node_modules/shebang-command/readme.md",
-    "node_modules/cross-spawn/node_modules/shebang-regex/index.d.ts",
-    "node_modules/cross-spawn/node_modules/shebang-regex/index.js",
-    "node_modules/cross-spawn/node_modules/shebang-regex/license",
-    "node_modules/cross-spawn/node_modules/shebang-regex/package.json",
-    "node_modules/cross-spawn/node_modules/shebang-regex/readme.md",
-    "node_modules/cross-spawn/node_modules/which/CHANGELOG.md",
-    "node_modules/cross-spawn/node_modules/which/LICENSE",
-    "node_modules/cross-spawn/node_modules/which/README.md",
-    "node_modules/cross-spawn/node_modules/which/bin/node-which",
-    "node_modules/cross-spawn/node_modules/which/package.json",
-    "node_modules/cross-spawn/node_modules/which/which.js",
-    "node_modules/cross-spawn/package.json",
     "node_modules/glob/README.md",
     "node_modules/glob/dist/commonjs/glob.d.ts",
     "node_modules/glob/dist/commonjs/glob.d.ts.map",

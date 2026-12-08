@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import test from 'node:test';
 
@@ -25,36 +25,26 @@ test('OpenClaw uses its declared undici version without a root downgrade', () =>
   assert.equal(require('../package.json').overrides.openclaw.undici, undefined);
 });
 
-test('vendored cross-spawn resolves its complete dependency tree in isolation', t => {
-  const root = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), 'npm-spawn-isolated-')));
+test('installed MCP stdio consumers resolve and execute patched cross-spawn', () => {
+  for (const entry of ['@modelcontextprotocol/sdk/client/stdio.js', '@modelcontextprotocol/client/stdio']) {
+    const consumer = require.resolve(entry);
+    assert.match(fs.readFileSync(consumer, 'utf8'), /(?:require\(|from\s*)["']cross-spawn["']/);
+    const fromConsumer = createRequire(consumer);
+    assert.equal(fromConsumer('cross-spawn/package.json').version, '7.1.2');
+    const spawned = fromConsumer('cross-spawn').sync(process.execPath, ['-e', 'process.stdout.write("fixture")'], { encoding: 'utf8' });
+    assert.equal(spawned.status, 0, spawned.stderr);
+    assert.equal(spawned.stdout, 'fixture');
+  }
+});
+
+test('archive inspection handles spaces and excludes the unused spawn tree', t => {
+  const root = fs.mkdtempSync(join(tmpdir(), 'npm archive spaces '));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  const archive = new URL('../vendor/npm-12.2.1-security.20261208.tgz', import.meta.url);
-  const extracted = spawnSync('tar', ['-xzf', archive.pathname, '-C', root], { encoding: 'utf8' });
-  assert.equal(extracted.status, 0, extracted.stderr);
-  const script = `
-    const assert = require('node:assert/strict');
-    const {createRequire} = require('node:module');
-    const r = createRequire(process.argv[1]);
-    const visit = (from, name) => {
-      const manifest = from.resolve(name + '/package.json');
-      assert.ok(manifest.startsWith(process.argv[2] + require('node:path').sep));
-      const pkg = from(manifest);
-      const local = createRequire(manifest);
-      for (const [dependency, range] of Object.entries(pkg.dependencies || {})) {
-        const child = visit(local, dependency);
-        assert.ok(r('semver').satisfies(child.version, range), dependency + ' ' + range);
-      }
-      return pkg;
-    };
-    visit(r, 'cross-spawn');
-    const result = r('cross-spawn').sync(process.execPath, ['-e', 'process.stdout.write("fixture")'], {encoding:'utf8'});
-    assert.equal(result.status, 0, result.stderr);
-    assert.equal(result.stdout, 'fixture');
-  `;
-  const result = spawnSync(process.execPath, ['-e', script, join(root, 'package/package.json'), root], {
-    cwd: root, encoding: 'utf8', timeout: 5000, env: { ...process.env, NODE_PATH: '' },
-  });
+  const archive = pathToFileURL(join(root, 'security archive.tgz'));
+  fs.copyFileSync(new URL('../vendor/npm-12.2.1-security.20261208.tgz', import.meta.url), archive);
+  const result = spawnSync('tar', ['-tzf', fileURLToPath(archive)], { encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
+  assert.doesNotMatch(result.stdout, /package\/node_modules\/cross-spawn\//);
 });
 
 test('installed security bundle contains the pinned upstream fixes', () => {
@@ -63,7 +53,7 @@ test('installed security bundle contains the pinned upstream fixes', () => {
     'ip-address': '10.7.4', undici: '6.29.1', glob: '14.0.8',
     minimatch: '11.0.11', 'path-scurry': '3.0.0',
     '@isaacs/nonrecursive-glob-match': '1.1.0',
-    tar: '7.5.24', 'cross-spawn': '7.1.2',
+    tar: '7.5.24',
     'brace-expansion': '5.0.12', 'balanced-match': '4.0.4',
   })) {
     assert.equal(npmRequire(`${name}/package.json`).version, version, name);
@@ -81,7 +71,7 @@ test('bundled npm consumers resolve compatible patched dependency ranges', () =>
       if (fs.existsSync(manifestPath)) {
         const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
         const fromPackage = createRequire(manifestPath);
-        for (const name of ['glob', 'minimatch', 'path-scurry', '@isaacs/nonrecursive-glob-match', 'tar', 'cross-spawn', 'brace-expansion', 'balanced-match']) {
+        for (const name of ['glob', 'minimatch', 'path-scurry', '@isaacs/nonrecursive-glob-match', 'tar', 'brace-expansion', 'balanced-match']) {
           const range = manifest.dependencies?.[name];
           if (!range) continue;
           const version = fromPackage(`${name}/package.json`).version;
@@ -142,7 +132,7 @@ test('patched matcher preserves escaped literals and bounded ignore expansion', 
   assert.equal(result.stdout, 'bounded');
 });
 
-test('patched bundled tar and spawn retain npm consumer APIs', async t => {
+test('patched bundled tar retains npm consumer APIs', async t => {
   const root = fs.mkdtempSync(join(tmpdir(), 'npm-tar-compat-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const input = join(root, 'input');
@@ -155,9 +145,7 @@ test('patched bundled tar and spawn retain npm consumer APIs', async t => {
   await tar.c({ gzip: true, cwd: input, file }, ['fixture.txt']);
   await tar.x({ cwd: output, file });
   assert.equal(fs.readFileSync(join(output, 'fixture.txt'), 'utf8'), 'fixture');
-  const spawned = npmRequire('cross-spawn').sync(process.execPath, ['-e', 'process.stdout.write("fixture")'], { encoding: 'utf8' });
-  assert.equal(spawned.status, 0, spawned.stderr);
-  assert.equal(spawned.stdout, 'fixture');
+
 });
 
 test('minimatch handles amplification patterns within a bounded child process', () => {
