@@ -37,6 +37,14 @@ test("isolated packaging reports npm's scoped archive filename", t => {
   assert.ok(existsSync(join(directory, "fixture-package-1.0.0.tgz")));
 });
 
+test("isolated packaging accepts tracked dangling symlinks", t => {
+  const directory = packagingFixture(t);
+  symlinkSync("missing-target", join(directory, "fixture-link"));
+  execFileSync("git", ["add", "fixture-link"], { cwd: directory });
+  const result = execFileSync(process.execPath, [join(directory, "scripts/pack-isolated.mjs"), directory], { encoding: "utf8" });
+  assert.match(result, /Packed isolated source snapshot/);
+});
+
 test("version validation rejects missing, empty, non-string and malformed versions", () => {
   for (const version of [undefined, "", 12, null]) {
     const directory = mkdtempSync(join(tmpdir(), "parcel-versions-"));

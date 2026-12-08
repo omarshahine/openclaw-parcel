@@ -31,12 +31,16 @@ EXPECTED = {
     "glob": "14.0.8", "minimatch": "11.0.11", "path-scurry": "3.0.0",
     "@isaacs/nonrecursive-glob-match": "1.1.0",
     "tar": "7.5.24", "cross-spawn": "7.1.2",
+    "which": "2.0.2", "path-key": "3.1.1", "shebang-command": "2.0.0",
+    "shebang-regex": "3.0.0", "isexe": "2.0.0",
     "brace-expansion": "5.0.12", "balanced-match": "4.0.4",
 }
+# Cross-spawn needs its own which 2 tree, separate from npm's which 7.
+NESTED = {"which", "path-key", "shebang-command", "shebang-regex", "isexe"}
 PATCHES = {name: version for name, version in EXPECTED.items() if name != "npm"}
 # npm bundles its dependencies, so root overrides cannot replace these files.
 # Update the bundled consumers' declared ranges as well as the package bytes.
-RANGES = {name: "^" + version for name, version in PATCHES.items()}
+RANGES = {name: "^" + version for name, version in PATCHES.items() if name not in NESTED}
 if len(SOURCES) != len(EXPECTED) or {s["name"]: s["version"] for s in SOURCES} != EXPECTED:
     raise ValueError("Unexpected source package set")
 WORK = Path(tempfile.mkdtemp(prefix="npm-security-bundle-"))
@@ -94,7 +98,10 @@ for source in SOURCES:
 package = packages["npm"]
 before = snapshot(package)
 for name in PATCHES:
-    target = package / "node_modules" / name
+    parent = package / "node_modules"
+    if name in NESTED:
+        parent = parent / "cross-spawn" / "node_modules"
+    target = parent / name
     if target.exists():
         target.rename(WORK / ("original-" + name.replace("/", "_")))
     target.parent.mkdir(parents=True, exist_ok=True)

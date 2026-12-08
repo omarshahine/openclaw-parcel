@@ -18,6 +18,45 @@ const hostConsumer = { '2026.12.4': 'systemd-service-files-B6q2UTl7.mjs', '2026.
 assert.ok(hostConsumer, 'Review test coverage when updating OpenClaw');
 const hostConsumerURL = new URL('../node_modules/openclaw/dist/' + hostConsumer, import.meta.url);
 
+test('OpenClaw uses its declared undici version without a root downgrade', () => {
+  const hostRequire = createRequire(new URL('../node_modules/openclaw/package.json', import.meta.url));
+  const host = hostRequire('./package.json');
+  assert.equal(hostRequire('undici/package.json').version, host.dependencies.undici);
+  assert.equal(require('../package.json').overrides.openclaw.undici, undefined);
+});
+
+test('vendored cross-spawn resolves its complete dependency tree in isolation', t => {
+  const root = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), 'npm-spawn-isolated-')));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const archive = new URL('../vendor/npm-12.2.1-security.20261208.tgz', import.meta.url);
+  const extracted = spawnSync('tar', ['-xzf', archive.pathname, '-C', root], { encoding: 'utf8' });
+  assert.equal(extracted.status, 0, extracted.stderr);
+  const script = `
+    const assert = require('node:assert/strict');
+    const {createRequire} = require('node:module');
+    const r = createRequire(process.argv[1]);
+    const visit = (from, name) => {
+      const manifest = from.resolve(name + '/package.json');
+      assert.ok(manifest.startsWith(process.argv[2] + require('node:path').sep));
+      const pkg = from(manifest);
+      const local = createRequire(manifest);
+      for (const [dependency, range] of Object.entries(pkg.dependencies || {})) {
+        const child = visit(local, dependency);
+        assert.ok(r('semver').satisfies(child.version, range), dependency + ' ' + range);
+      }
+      return pkg;
+    };
+    visit(r, 'cross-spawn');
+    const result = r('cross-spawn').sync(process.execPath, ['-e', 'process.stdout.write("fixture")'], {encoding:'utf8'});
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout, 'fixture');
+  `;
+  const result = spawnSync(process.execPath, ['-e', script, join(root, 'package/package.json'), root], {
+    cwd: root, encoding: 'utf8', timeout: 5000, env: { ...process.env, NODE_PATH: '' },
+  });
+  assert.equal(result.status, 0, result.stderr);
+});
+
 test('installed security bundle contains the pinned upstream fixes', () => {
   assert.equal(npmRequire('./package.json').version, '12.2.1+security.20261208');
   for (const [name, version] of Object.entries({

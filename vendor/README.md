@@ -4,7 +4,9 @@ This is a local, reproducible npm 12.2.1 security rebuild, not an official npm
 release. The 12.2.1+security.20261208 bundle pins ip-address 10.7.4, undici
 6.29.1, glob 14.0.8, minimatch 11.0.11, path-scurry 3.0.0,
 @isaacs/nonrecursive-glob-match 1.1.0, cross-spawn 7.1.2, tar 7.5.24,
-brace-expansion 5.0.12 and balanced-match 4.0.4.
+brace-expansion 5.0.12 and balanced-match 4.0.4. Cross-spawn also carries its
+private which 2.0.2, path-key 3.1.1, shebang-command 2.0.0, shebang-regex 3.0.0
+and isexe 2.0.0 dependency tree, verified without repository dependencies.
 
 Official npm 12.2.3 still declares tar 7 and older matcher dependencies.
 Root overrides cannot replace npm's bundled files. The rebuild replaces only
@@ -57,7 +59,7 @@ The six high audit findings are tar and the dependent pacote, libnpmdiff,
 node-gyp, npm and OpenClaw packages.
 
 Archive SHA-256:
-`bd7c9fbaeb6ebf76d778ad5e547d3ed43070d9e8a8497480703f511ab5f642f8`
+`22cbb8667cec9b02b1001a62c20d34848abdd8bb4bd1148f5591b035b8cfcc22`
 
 Keep the tarball, sources, provenance and scripts together. Remove this temporary
 rebuild and compatibility hook once official npm/OpenClaw releases bundle fixed,
