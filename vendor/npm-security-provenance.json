@@ -1,8 +1,8 @@
 {
-  "archive": "npm-12.2.1-security.20261031.tgz",
-  "packageVersion": "12.2.1+security.20261031",
-  "sha256": "30da6d0a20b463c82c85023420643b15f4ab7a8963ac1742bdebf18deb829610",
-  "integrity": "sha512-0UKnnw+Z+nlRg+tB+UpsPlHZasXTxEbQ81kdPMmHTMvCKMCt/OubuFFVNu/RUbDvoCfVZY3SEtBwz17m/YwfzQ==",
+  "archive": "npm-12.2.1-security.20261208.tgz",
+  "packageVersion": "12.2.1+security.20261208",
+  "sha256": "bd7c9fbaeb6ebf76d778ad5e547d3ed43070d9e8a8497480703f511ab5f642f8",
+  "integrity": "sha512-DJyv+nqdk7BOtBj6AQElM7+B73YEHbjsgG4jTWcBHeC/xnCSTY8W0Uu9AcIhtu64Fl+LMyQnuWJDrlzZ9DFOWA==",
   "sources": [
     {
       "name": "npm",
@@ -24,15 +24,15 @@
     },
     {
       "name": "glob",
-      "version": "14.0.3",
-      "tarball": "https://registry.npmjs.org/glob/-/glob-14.0.3.tgz",
-      "integrity": "sha512-A1vjIwC3qpdCso45Iw127gnp7sPhqgY8lUQhDrArIs+GbmfaaVPFuoyy7WyLT9EPZCRZ7j7aLdwUhQmHWesEow=="
+      "version": "14.0.8",
+      "tarball": "https://registry.npmjs.org/glob/-/glob-14.0.8.tgz",
+      "integrity": "sha512-w68coPgTFGTQL94gtdcEn5pStLRCySYfa4ixIAjvGPBt5mAsLGc4idY61sWUiy8SO3EfZ10UPzAgcnSikzYh7g=="
     },
     {
       "name": "minimatch",
-      "version": "11.0.3",
-      "tarball": "https://registry.npmjs.org/minimatch/-/minimatch-11.0.3.tgz",
-      "integrity": "sha512-iny/40PEGkNJQ5/Pv6z3nm6FbRAby32GeZRjCUJk2WnNDbgPSTcdI+DDvLqsgBdD4cD5sMtMheqPPnehCCa8Nw=="
+      "version": "11.0.11",
+      "tarball": "https://registry.npmjs.org/minimatch/-/minimatch-11.0.11.tgz",
+      "integrity": "sha512-GGZfWn3zoRfFgA8C/jQuw2NYC9NRF8T9NpQARab2t1QDZg5zTnfOMtq/1RzIVv0/L5AAdtEZOguGVfQYCws6bQ=="
     },
     {
       "name": "path-scurry",
@@ -42,9 +42,33 @@
     },
     {
       "name": "@isaacs/nonrecursive-glob-match",
-      "version": "1.0.3",
-      "tarball": "https://registry.npmjs.org/@isaacs/nonrecursive-glob-match/-/nonrecursive-glob-match-1.0.3.tgz",
-      "integrity": "sha512-SI7kyKHq4XXDRozw+r9GlRZkia1ZkFrpLW98r2IC2Bpr8YkFGE3fvjzmxCG0x78A++69HmDNrDvSMYBZmHGpKA=="
+      "version": "1.1.0",
+      "tarball": "https://registry.npmjs.org/@isaacs/nonrecursive-glob-match/-/nonrecursive-glob-match-1.1.0.tgz",
+      "integrity": "sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw=="
+    },
+    {
+      "name": "tar",
+      "version": "7.5.24",
+      "tarball": "https://registry.npmjs.org/tar/-/tar-7.5.24.tgz",
+      "integrity": "sha512-to/OxuCk5DeVONcjjODT7aeoRq5NIPPlfPc0tNML+wLlnf6u5BcJz97Uukv3pT3jzorkFhUevylkAiBr+ZmV2w=="
+    },
+    {
+      "name": "cross-spawn",
+      "version": "7.1.2",
+      "tarball": "https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.1.2.tgz",
+      "integrity": "sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg=="
+    },
+    {
+      "name": "brace-expansion",
+      "version": "5.0.12",
+      "tarball": "https://registry.npmjs.org/brace-expansion/-/brace-expansion-5.0.12.tgz",
+      "integrity": "sha512-YovQ3rzhaLMIrDjNDMkNS01tea93qhEhG5xy8f6+R0l+dw3Ki+5sCoIoI942iuLZTHWogWktgwVDhU09iNEimQ=="
+    },
+    {
+      "name": "balanced-match",
+      "version": "4.0.4",
+      "tarball": "https://registry.npmjs.org/balanced-match/-/balanced-match-4.0.4.tgz",
+      "integrity": "sha512-BLrgEcRTwX2o6gGxGOCNyMvGSp35YofuYzw9h1IMTRmKqttAZZVU67bdb9Pr2vUHA8+j3i2tJfjO6C6+4myGTA=="
     }
   ],
   "changedFiles": [
@@ -56,6 +80,10 @@
     "node_modules/@isaacs/nonrecursive-glob-match/dist/commonjs/index.js.map",
     "node_modules/@isaacs/nonrecursive-glob-match/dist/commonjs/index.min.js",
     "node_modules/@isaacs/nonrecursive-glob-match/dist/commonjs/index.min.js.map",
+    "node_modules/@isaacs/nonrecursive-glob-match/dist/commonjs/numeric-range.d.ts",
+    "node_modules/@isaacs/nonrecursive-glob-match/dist/commonjs/numeric-range.d.ts.map",
+    "node_modules/@isaacs/nonrecursive-glob-match/dist/commonjs/numeric-range.js",
+    "node_modules/@isaacs/nonrecursive-glob-match/dist/commonjs/numeric-range.js.map",
     "node_modules/@isaacs/nonrecursive-glob-match/dist/commonjs/package.json",
     "node_modules/@isaacs/nonrecursive-glob-match/dist/commonjs/parse-class.d.ts",
     "node_modules/@isaacs/nonrecursive-glob-match/dist/commonjs/parse-class.d.ts.map",
@@ -67,6 +95,10 @@
     "node_modules/@isaacs/nonrecursive-glob-match/dist/esm/index.js.map",
     "node_modules/@isaacs/nonrecursive-glob-match/dist/esm/index.min.js",
     "node_modules/@isaacs/nonrecursive-glob-match/dist/esm/index.min.js.map",
+    "node_modules/@isaacs/nonrecursive-glob-match/dist/esm/numeric-range.d.ts",
+    "node_modules/@isaacs/nonrecursive-glob-match/dist/esm/numeric-range.d.ts.map",
+    "node_modules/@isaacs/nonrecursive-glob-match/dist/esm/numeric-range.js",
+    "node_modules/@isaacs/nonrecursive-glob-match/dist/esm/numeric-range.js.map",
     "node_modules/@isaacs/nonrecursive-glob-match/dist/esm/package.json",
     "node_modules/@isaacs/nonrecursive-glob-match/dist/esm/parse-class.d.ts",
     "node_modules/@isaacs/nonrecursive-glob-match/dist/esm/parse-class.d.ts.map",
@@ -74,12 +106,36 @@
     "node_modules/@isaacs/nonrecursive-glob-match/dist/esm/parse-class.js.map",
     "node_modules/@isaacs/nonrecursive-glob-match/package.json",
     "node_modules/@isaacs/nonrecursive-glob-match/src/index.ts",
+    "node_modules/@isaacs/nonrecursive-glob-match/src/numeric-range.ts",
     "node_modules/@isaacs/nonrecursive-glob-match/src/parse-class.ts",
     "node_modules/@npmcli/arborist/package.json",
     "node_modules/@npmcli/map-workspaces/package.json",
     "node_modules/@npmcli/package-json/package.json",
     "node_modules/@tufjs/models/package.json",
+    "node_modules/balanced-match/README.md",
+    "node_modules/balanced-match/dist/commonjs/index.d.ts",
+    "node_modules/balanced-match/dist/commonjs/index.d.ts.map",
+    "node_modules/balanced-match/dist/commonjs/index.js.map",
+    "node_modules/balanced-match/dist/esm/index.d.ts",
+    "node_modules/balanced-match/dist/esm/index.d.ts.map",
+    "node_modules/balanced-match/dist/esm/index.js.map",
+    "node_modules/brace-expansion/README.md",
+    "node_modules/brace-expansion/dist/commonjs/index.d.ts",
+    "node_modules/brace-expansion/dist/commonjs/index.d.ts.map",
+    "node_modules/brace-expansion/dist/commonjs/index.js.map",
+    "node_modules/brace-expansion/dist/esm/index.d.ts",
+    "node_modules/brace-expansion/dist/esm/index.d.ts.map",
+    "node_modules/brace-expansion/dist/esm/index.js.map",
     "node_modules/cacache/package.json",
+    "node_modules/cross-spawn/LICENSE",
+    "node_modules/cross-spawn/README.md",
+    "node_modules/cross-spawn/index.js",
+    "node_modules/cross-spawn/lib/enoent.js",
+    "node_modules/cross-spawn/lib/parse.js",
+    "node_modules/cross-spawn/lib/util/escape.js",
+    "node_modules/cross-spawn/lib/util/readShebang.js",
+    "node_modules/cross-spawn/lib/util/resolveCommand.js",
+    "node_modules/cross-spawn/package.json",
     "node_modules/glob/README.md",
     "node_modules/glob/dist/commonjs/glob.d.ts",
     "node_modules/glob/dist/commonjs/glob.d.ts.map",
@@ -179,6 +235,7 @@
     "node_modules/minimatch/dist/commonjs/brace-expressions.js",
     "node_modules/minimatch/dist/commonjs/escape.d.ts",
     "node_modules/minimatch/dist/commonjs/escape.d.ts.map",
+    "node_modules/minimatch/dist/commonjs/escape.js",
     "node_modules/minimatch/dist/commonjs/escape.js.map",
     "node_modules/minimatch/dist/commonjs/index.d.ts",
     "node_modules/minimatch/dist/commonjs/index.d.ts.map",
@@ -186,6 +243,7 @@
     "node_modules/minimatch/dist/commonjs/index.js.map",
     "node_modules/minimatch/dist/commonjs/unescape.d.ts",
     "node_modules/minimatch/dist/commonjs/unescape.d.ts.map",
+    "node_modules/minimatch/dist/commonjs/unescape.js",
     "node_modules/minimatch/dist/commonjs/unescape.js.map",
     "node_modules/minimatch/dist/esm/assert-valid-pattern.d.ts",
     "node_modules/minimatch/dist/esm/assert-valid-pattern.d.ts.map",
@@ -194,6 +252,7 @@
     "node_modules/minimatch/dist/esm/brace-expressions.js",
     "node_modules/minimatch/dist/esm/escape.d.ts",
     "node_modules/minimatch/dist/esm/escape.d.ts.map",
+    "node_modules/minimatch/dist/esm/escape.js",
     "node_modules/minimatch/dist/esm/escape.js.map",
     "node_modules/minimatch/dist/esm/index.d.ts",
     "node_modules/minimatch/dist/esm/index.d.ts.map",
@@ -201,10 +260,13 @@
     "node_modules/minimatch/dist/esm/index.js.map",
     "node_modules/minimatch/dist/esm/unescape.d.ts",
     "node_modules/minimatch/dist/esm/unescape.d.ts.map",
+    "node_modules/minimatch/dist/esm/unescape.js",
     "node_modules/minimatch/dist/esm/unescape.js.map",
     "node_modules/minimatch/package.json",
+    "node_modules/node-gyp/package.json",
     "node_modules/npm-packlist/node_modules/ignore-walk/package.json",
     "node_modules/npm-packlist/package.json",
+    "node_modules/pacote/package.json",
     "node_modules/path-scurry/README.md",
     "node_modules/path-scurry/dist/commonjs/index.d.ts",
     "node_modules/path-scurry/dist/commonjs/index.d.ts.map",
@@ -215,6 +277,195 @@
     "node_modules/path-scurry/dist/esm/index.js",
     "node_modules/path-scurry/dist/esm/index.js.map",
     "node_modules/path-scurry/package.json",
+    "node_modules/socks/package.json",
+    "node_modules/tar/README.md",
+    "node_modules/tar/dist/commonjs/create.d.ts",
+    "node_modules/tar/dist/commonjs/create.d.ts.map",
+    "node_modules/tar/dist/commonjs/create.js.map",
+    "node_modules/tar/dist/commonjs/cwd-error.d.ts",
+    "node_modules/tar/dist/commonjs/cwd-error.d.ts.map",
+    "node_modules/tar/dist/commonjs/cwd-error.js.map",
+    "node_modules/tar/dist/commonjs/extract.d.ts",
+    "node_modules/tar/dist/commonjs/extract.d.ts.map",
+    "node_modules/tar/dist/commonjs/extract.js.map",
+    "node_modules/tar/dist/commonjs/get-write-flag.d.ts",
+    "node_modules/tar/dist/commonjs/get-write-flag.d.ts.map",
+    "node_modules/tar/dist/commonjs/get-write-flag.js.map",
+    "node_modules/tar/dist/commonjs/header.d.ts",
+    "node_modules/tar/dist/commonjs/header.d.ts.map",
+    "node_modules/tar/dist/commonjs/header.js.map",
+    "node_modules/tar/dist/commonjs/index.d.ts",
+    "node_modules/tar/dist/commonjs/index.d.ts.map",
+    "node_modules/tar/dist/commonjs/index.js.map",
+    "node_modules/tar/dist/commonjs/index.min.js",
+    "node_modules/tar/dist/commonjs/index.min.js.map",
+    "node_modules/tar/dist/commonjs/large-numbers.d.ts",
+    "node_modules/tar/dist/commonjs/large-numbers.d.ts.map",
+    "node_modules/tar/dist/commonjs/large-numbers.js.map",
+    "node_modules/tar/dist/commonjs/list.d.ts",
+    "node_modules/tar/dist/commonjs/list.d.ts.map",
+    "node_modules/tar/dist/commonjs/list.js.map",
+    "node_modules/tar/dist/commonjs/make-command.d.ts",
+    "node_modules/tar/dist/commonjs/make-command.d.ts.map",
+    "node_modules/tar/dist/commonjs/make-command.js.map",
+    "node_modules/tar/dist/commonjs/mkdir.d.ts",
+    "node_modules/tar/dist/commonjs/mkdir.d.ts.map",
+    "node_modules/tar/dist/commonjs/mkdir.js.map",
+    "node_modules/tar/dist/commonjs/mode-fix.d.ts",
+    "node_modules/tar/dist/commonjs/mode-fix.d.ts.map",
+    "node_modules/tar/dist/commonjs/mode-fix.js.map",
+    "node_modules/tar/dist/commonjs/normalize-unicode.d.ts",
+    "node_modules/tar/dist/commonjs/normalize-unicode.d.ts.map",
+    "node_modules/tar/dist/commonjs/normalize-unicode.js.map",
+    "node_modules/tar/dist/commonjs/normalize-windows-path.d.ts",
+    "node_modules/tar/dist/commonjs/normalize-windows-path.d.ts.map",
+    "node_modules/tar/dist/commonjs/normalize-windows-path.js.map",
+    "node_modules/tar/dist/commonjs/options.d.ts",
+    "node_modules/tar/dist/commonjs/options.d.ts.map",
+    "node_modules/tar/dist/commonjs/options.js.map",
+    "node_modules/tar/dist/commonjs/pack.d.ts",
+    "node_modules/tar/dist/commonjs/pack.d.ts.map",
+    "node_modules/tar/dist/commonjs/pack.js.map",
+    "node_modules/tar/dist/commonjs/parse.d.ts",
+    "node_modules/tar/dist/commonjs/parse.d.ts.map",
+    "node_modules/tar/dist/commonjs/parse.js.map",
+    "node_modules/tar/dist/commonjs/path-reservations.d.ts",
+    "node_modules/tar/dist/commonjs/path-reservations.d.ts.map",
+    "node_modules/tar/dist/commonjs/path-reservations.js.map",
+    "node_modules/tar/dist/commonjs/pax.d.ts",
+    "node_modules/tar/dist/commonjs/pax.d.ts.map",
+    "node_modules/tar/dist/commonjs/pax.js",
+    "node_modules/tar/dist/commonjs/pax.js.map",
+    "node_modules/tar/dist/commonjs/process-umask.d.ts",
+    "node_modules/tar/dist/commonjs/process-umask.d.ts.map",
+    "node_modules/tar/dist/commonjs/process-umask.js.map",
+    "node_modules/tar/dist/commonjs/read-entry.d.ts",
+    "node_modules/tar/dist/commonjs/read-entry.d.ts.map",
+    "node_modules/tar/dist/commonjs/read-entry.js.map",
+    "node_modules/tar/dist/commonjs/replace.d.ts",
+    "node_modules/tar/dist/commonjs/replace.d.ts.map",
+    "node_modules/tar/dist/commonjs/replace.js.map",
+    "node_modules/tar/dist/commonjs/strip-absolute-path.d.ts",
+    "node_modules/tar/dist/commonjs/strip-absolute-path.d.ts.map",
+    "node_modules/tar/dist/commonjs/strip-absolute-path.js.map",
+    "node_modules/tar/dist/commonjs/strip-trailing-slashes.d.ts",
+    "node_modules/tar/dist/commonjs/strip-trailing-slashes.d.ts.map",
+    "node_modules/tar/dist/commonjs/strip-trailing-slashes.js.map",
+    "node_modules/tar/dist/commonjs/symlink-error.d.ts",
+    "node_modules/tar/dist/commonjs/symlink-error.d.ts.map",
+    "node_modules/tar/dist/commonjs/symlink-error.js.map",
+    "node_modules/tar/dist/commonjs/types.d.ts",
+    "node_modules/tar/dist/commonjs/types.d.ts.map",
+    "node_modules/tar/dist/commonjs/types.js.map",
+    "node_modules/tar/dist/commonjs/unpack.d.ts",
+    "node_modules/tar/dist/commonjs/unpack.d.ts.map",
+    "node_modules/tar/dist/commonjs/unpack.js.map",
+    "node_modules/tar/dist/commonjs/update.d.ts",
+    "node_modules/tar/dist/commonjs/update.d.ts.map",
+    "node_modules/tar/dist/commonjs/update.js.map",
+    "node_modules/tar/dist/commonjs/warn-method.d.ts",
+    "node_modules/tar/dist/commonjs/warn-method.d.ts.map",
+    "node_modules/tar/dist/commonjs/warn-method.js.map",
+    "node_modules/tar/dist/commonjs/winchars.d.ts",
+    "node_modules/tar/dist/commonjs/winchars.d.ts.map",
+    "node_modules/tar/dist/commonjs/winchars.js.map",
+    "node_modules/tar/dist/commonjs/write-entry.d.ts",
+    "node_modules/tar/dist/commonjs/write-entry.d.ts.map",
+    "node_modules/tar/dist/commonjs/write-entry.js.map",
+    "node_modules/tar/dist/esm/create.d.ts",
+    "node_modules/tar/dist/esm/create.d.ts.map",
+    "node_modules/tar/dist/esm/create.js.map",
+    "node_modules/tar/dist/esm/cwd-error.d.ts",
+    "node_modules/tar/dist/esm/cwd-error.d.ts.map",
+    "node_modules/tar/dist/esm/cwd-error.js.map",
+    "node_modules/tar/dist/esm/extract.d.ts",
+    "node_modules/tar/dist/esm/extract.d.ts.map",
+    "node_modules/tar/dist/esm/extract.js.map",
+    "node_modules/tar/dist/esm/get-write-flag.d.ts",
+    "node_modules/tar/dist/esm/get-write-flag.d.ts.map",
+    "node_modules/tar/dist/esm/get-write-flag.js.map",
+    "node_modules/tar/dist/esm/header.d.ts",
+    "node_modules/tar/dist/esm/header.d.ts.map",
+    "node_modules/tar/dist/esm/header.js.map",
+    "node_modules/tar/dist/esm/index.d.ts",
+    "node_modules/tar/dist/esm/index.d.ts.map",
+    "node_modules/tar/dist/esm/index.js.map",
+    "node_modules/tar/dist/esm/index.min.js",
+    "node_modules/tar/dist/esm/index.min.js.map",
+    "node_modules/tar/dist/esm/large-numbers.d.ts",
+    "node_modules/tar/dist/esm/large-numbers.d.ts.map",
+    "node_modules/tar/dist/esm/large-numbers.js.map",
+    "node_modules/tar/dist/esm/list.d.ts",
+    "node_modules/tar/dist/esm/list.d.ts.map",
+    "node_modules/tar/dist/esm/list.js.map",
+    "node_modules/tar/dist/esm/make-command.d.ts",
+    "node_modules/tar/dist/esm/make-command.d.ts.map",
+    "node_modules/tar/dist/esm/make-command.js.map",
+    "node_modules/tar/dist/esm/mkdir.d.ts",
+    "node_modules/tar/dist/esm/mkdir.d.ts.map",
+    "node_modules/tar/dist/esm/mkdir.js.map",
+    "node_modules/tar/dist/esm/mode-fix.d.ts",
+    "node_modules/tar/dist/esm/mode-fix.d.ts.map",
+    "node_modules/tar/dist/esm/mode-fix.js.map",
+    "node_modules/tar/dist/esm/normalize-unicode.d.ts",
+    "node_modules/tar/dist/esm/normalize-unicode.d.ts.map",
+    "node_modules/tar/dist/esm/normalize-unicode.js.map",
+    "node_modules/tar/dist/esm/normalize-windows-path.d.ts",
+    "node_modules/tar/dist/esm/normalize-windows-path.d.ts.map",
+    "node_modules/tar/dist/esm/normalize-windows-path.js.map",
+    "node_modules/tar/dist/esm/options.d.ts",
+    "node_modules/tar/dist/esm/options.d.ts.map",
+    "node_modules/tar/dist/esm/options.js.map",
+    "node_modules/tar/dist/esm/pack.d.ts",
+    "node_modules/tar/dist/esm/pack.d.ts.map",
+    "node_modules/tar/dist/esm/pack.js.map",
+    "node_modules/tar/dist/esm/parse.d.ts",
+    "node_modules/tar/dist/esm/parse.d.ts.map",
+    "node_modules/tar/dist/esm/parse.js.map",
+    "node_modules/tar/dist/esm/path-reservations.d.ts",
+    "node_modules/tar/dist/esm/path-reservations.d.ts.map",
+    "node_modules/tar/dist/esm/path-reservations.js.map",
+    "node_modules/tar/dist/esm/pax.d.ts",
+    "node_modules/tar/dist/esm/pax.d.ts.map",
+    "node_modules/tar/dist/esm/pax.js",
+    "node_modules/tar/dist/esm/pax.js.map",
+    "node_modules/tar/dist/esm/process-umask.d.ts",
+    "node_modules/tar/dist/esm/process-umask.d.ts.map",
+    "node_modules/tar/dist/esm/process-umask.js.map",
+    "node_modules/tar/dist/esm/read-entry.d.ts",
+    "node_modules/tar/dist/esm/read-entry.d.ts.map",
+    "node_modules/tar/dist/esm/read-entry.js.map",
+    "node_modules/tar/dist/esm/replace.d.ts",
+    "node_modules/tar/dist/esm/replace.d.ts.map",
+    "node_modules/tar/dist/esm/replace.js.map",
+    "node_modules/tar/dist/esm/strip-absolute-path.d.ts",
+    "node_modules/tar/dist/esm/strip-absolute-path.d.ts.map",
+    "node_modules/tar/dist/esm/strip-absolute-path.js.map",
+    "node_modules/tar/dist/esm/strip-trailing-slashes.d.ts",
+    "node_modules/tar/dist/esm/strip-trailing-slashes.d.ts.map",
+    "node_modules/tar/dist/esm/strip-trailing-slashes.js.map",
+    "node_modules/tar/dist/esm/symlink-error.d.ts",
+    "node_modules/tar/dist/esm/symlink-error.d.ts.map",
+    "node_modules/tar/dist/esm/symlink-error.js.map",
+    "node_modules/tar/dist/esm/types.d.ts",
+    "node_modules/tar/dist/esm/types.d.ts.map",
+    "node_modules/tar/dist/esm/types.js.map",
+    "node_modules/tar/dist/esm/unpack.d.ts",
+    "node_modules/tar/dist/esm/unpack.d.ts.map",
+    "node_modules/tar/dist/esm/unpack.js.map",
+    "node_modules/tar/dist/esm/update.d.ts",
+    "node_modules/tar/dist/esm/update.d.ts.map",
+    "node_modules/tar/dist/esm/update.js.map",
+    "node_modules/tar/dist/esm/warn-method.d.ts",
+    "node_modules/tar/dist/esm/warn-method.d.ts.map",
+    "node_modules/tar/dist/esm/warn-method.js.map",
+    "node_modules/tar/dist/esm/winchars.d.ts",
+    "node_modules/tar/dist/esm/winchars.d.ts.map",
+    "node_modules/tar/dist/esm/winchars.js.map",
+    "node_modules/tar/dist/esm/write-entry.d.ts",
+    "node_modules/tar/dist/esm/write-entry.d.ts.map",
+    "node_modules/tar/dist/esm/write-entry.js.map",
+    "node_modules/tar/package.json",
     "node_modules/undici/README.md",
     "node_modules/undici/docs/docs/api/Client.md",
     "node_modules/undici/index.d.ts",
@@ -274,63 +525,93 @@
     "node_modules/@npmcli/arborist/package.json": {
       "minimatch": {
         "from": "^10.0.3",
-        "to": "^11.0.3"
+        "to": "^11.0.11"
       }
     },
     "node_modules/@npmcli/map-workspaces/package.json": {
       "glob": {
         "from": "^13.0.0",
-        "to": "^14.0.3"
+        "to": "^14.0.8"
       },
       "minimatch": {
         "from": "^10.0.3",
-        "to": "^11.0.3"
+        "to": "^11.0.11"
       }
     },
     "node_modules/@npmcli/package-json/package.json": {
       "glob": {
         "from": "^13.0.0",
-        "to": "^14.0.3"
+        "to": "^14.0.8"
       }
     },
     "node_modules/@tufjs/models/package.json": {
       "minimatch": {
         "from": "^10.2.1",
-        "to": "^11.0.3"
+        "to": "^11.0.11"
       }
     },
     "node_modules/cacache/package.json": {
       "glob": {
         "from": "^13.0.0",
-        "to": "^14.0.3"
+        "to": "^14.0.8"
       }
     },
     "node_modules/libnpmdiff/package.json": {
       "minimatch": {
         "from": "^10.0.3",
-        "to": "^11.0.3"
+        "to": "^11.0.11"
+      },
+      "tar": {
+        "from": "^7.5.1",
+        "to": "^7.5.24"
+      }
+    },
+    "node_modules/node-gyp/package.json": {
+      "undici": {
+        "from": "^6.25.0",
+        "to": "^6.29.1"
+      },
+      "tar": {
+        "from": "^7.5.4",
+        "to": "^7.5.24"
       }
     },
     "node_modules/npm-packlist/node_modules/ignore-walk/package.json": {
       "minimatch": {
         "from": "^10.0.3",
-        "to": "^11.0.3"
+        "to": "^11.0.11"
       }
     },
     "node_modules/npm-packlist/package.json": {
       "glob": {
         "from": "^13.0.6",
-        "to": "^14.0.3"
+        "to": "^14.0.8"
+      }
+    },
+    "node_modules/pacote/package.json": {
+      "tar": {
+        "from": "^7.4.3",
+        "to": "^7.5.24"
+      }
+    },
+    "node_modules/socks/package.json": {
+      "ip-address": {
+        "from": "^10.1.1",
+        "to": "^10.7.4"
       }
     },
     "package.json": {
       "glob": {
         "from": "^13.0.6",
-        "to": "^14.0.3"
+        "to": "^14.0.8"
       },
       "minimatch": {
         "from": "^10.2.5",
-        "to": "^11.0.3"
+        "to": "^11.0.11"
+      },
+      "tar": {
+        "from": "^7.5.22",
+        "to": "^7.5.24"
       }
     }
   },

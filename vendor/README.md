@@ -1,12 +1,12 @@
 # Temporary npm security bundle
 
 This is a local, reproducible npm 12.2.1 security rebuild, not an official npm
-release. It preserves the prior ip-address 10.7.4 and undici 6.29.1 fixes, and
-adds upstream glob 14.0.3, minimatch 11.0.3, path-scurry 3.0.0 and
-@isaacs/nonrecursive-glob-match 1.0.3. These resolve the glob cancellation and
-minimatch amplification advisories. The result is 12.2.1+security.20261031.
+release. The 12.2.1+security.20261208 bundle pins ip-address 10.7.4, undici
+6.29.1, glob 14.0.8, minimatch 11.0.11, path-scurry 3.0.0,
+@isaacs/nonrecursive-glob-match 1.1.0, cross-spawn 7.1.2, tar 7.5.24,
+brace-expansion 5.0.12 and balanced-match 4.0.4.
 
-Official npm 12.2.1 still bundles the affected packages as of 2026-11-01.
+Official npm 12.2.3 still declares tar 7 and older matcher dependencies.
 Root overrides cannot replace npm's bundled files. The rebuild replaces only
 the pinned package directories and updates bundled consumers' declared ranges.
 All other code and license notices remain unchanged. The sources, every changed
@@ -21,7 +21,7 @@ reference during a production-only root install.
 The root minimatch override also fixes OpenClaw's non-bundled copy. Minimatch 11
 returns matcher objects instead of RegExp for some patterns. The postinstall
 script updates OpenClaw's environment-file wildcard consumer to use its `test`
-method. It accepts only the reviewed OpenClaw 2026.10.5 and 2026.10.8 files with
+method. It accepts only the reviewed OpenClaw 2026.10.5, 2026.10.8 and 2026.12.4 files with
 exact before/after SHA-256 hashes, is idempotent, refuses external symlinks and
 unknown host versions, and skips when the dev host is absent. Re-review this
 patch for any SDK upgrade. Disabling scripts requires manually running
@@ -45,8 +45,19 @@ and audits the complete tree. Tests exercise cancellation, bounded hostile glob
 patterns, actual installed OpenClaw wildcard expansion, patch drift rejection,
 and offline npm workspace discovery/install/packing.
 
+## Remaining audit findings
+
+Tar 7.5.24 remains affected by extraction and resource-exhaustion advisories.
+Tar 8.1.5 clears those advisories, but its Promise-based create API breaks
+pacote: npm pack fails with `source.once is not a function`. An offline
+workspace pack and archive-install regression test covers this dependency
+edge. Keep tar 7 until upstream npm/pacote support tar 8 or a reviewed
+backport fixes tar 7. No advisory is suppressed and CI still runs npm audit.
+The six high audit findings are tar and the dependent pacote, libnpmdiff,
+node-gyp, npm and OpenClaw packages.
+
 Archive SHA-256:
-`30da6d0a20b463c82c85023420643b15f4ab7a8963ac1742bdebf18deb829610`
+`bd7c9fbaeb6ebf76d778ad5e547d3ed43070d9e8a8497480703f511ab5f642f8`
 
 Keep the tarball, sources, provenance and scripts together. Remove this temporary
 rebuild and compatibility hook once official npm/OpenClaw releases bundle fixed,
