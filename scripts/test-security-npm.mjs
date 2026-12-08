@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import test from 'node:test';
 
@@ -14,20 +14,51 @@ const npmRequire = createRequire(npmManifest);
 const npmRoot = dirname(npmManifest);
 const semver = npmRequire('semver');
 const hostVersion = require('../node_modules/openclaw/package.json').version;
-const hostConsumer = { '2026.10.5': 'systemd-service-files-ByFWlfWV.mjs', '2026.10.8': 'systemd-service-files-Oe5CVeki.mjs' }[hostVersion];
+const hostConsumer = { '2026.12.4': 'systemd-service-files-B6q2UTl7.mjs', '2026.10.5': 'systemd-service-files-ByFWlfWV.mjs', '2026.10.8': 'systemd-service-files-Oe5CVeki.mjs' }[hostVersion];
 assert.ok(hostConsumer, 'Review test coverage when updating OpenClaw');
 const hostConsumerURL = new URL('../node_modules/openclaw/dist/' + hostConsumer, import.meta.url);
 
+test('OpenClaw uses its declared undici version without a root downgrade', () => {
+  const hostRequire = createRequire(new URL('../node_modules/openclaw/package.json', import.meta.url));
+  const host = hostRequire('./package.json');
+  assert.equal(hostRequire('undici/package.json').version, host.dependencies.undici);
+  assert.equal(require('../package.json').overrides.openclaw.undici, undefined);
+});
+
+test('installed MCP stdio consumers resolve and execute patched cross-spawn', () => {
+  for (const entry of ['@modelcontextprotocol/sdk/client/stdio.js', '@modelcontextprotocol/client/stdio']) {
+    const consumer = require.resolve(entry);
+    assert.match(fs.readFileSync(consumer, 'utf8'), /(?:require\(|from\s*)["']cross-spawn["']/);
+    const fromConsumer = createRequire(consumer);
+    assert.equal(fromConsumer('cross-spawn/package.json').version, '7.1.2');
+    const spawned = fromConsumer('cross-spawn').sync(process.execPath, ['-e', 'process.stdout.write("fixture")'], { encoding: 'utf8' });
+    assert.equal(spawned.status, 0, spawned.stderr);
+    assert.equal(spawned.stdout, 'fixture');
+  }
+});
+
+test('archive inspection handles spaces and excludes the unused spawn tree', t => {
+  const root = fs.mkdtempSync(join(tmpdir(), 'npm archive spaces '));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const archive = pathToFileURL(join(root, 'security archive.tgz'));
+  fs.copyFileSync(new URL('../vendor/npm-12.2.1-security.20261208.tgz', import.meta.url), archive);
+  const result = spawnSync('tar', ['-tzf', fileURLToPath(archive)], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.doesNotMatch(result.stdout, /package\/node_modules\/cross-spawn\//);
+});
+
 test('installed security bundle contains the pinned upstream fixes', () => {
-  assert.equal(npmRequire('./package.json').version, '12.2.1+security.20261031');
+  assert.equal(npmRequire('./package.json').version, '12.2.1+security.20261208');
   for (const [name, version] of Object.entries({
-    'ip-address': '10.7.4', undici: '6.29.1', glob: '14.0.3',
-    minimatch: '11.0.3', 'path-scurry': '3.0.0',
-    '@isaacs/nonrecursive-glob-match': '1.0.3',
+    'ip-address': '10.7.4', undici: '6.29.1', glob: '14.0.8',
+    minimatch: '11.0.11', 'path-scurry': '3.0.0',
+    '@isaacs/nonrecursive-glob-match': '1.1.0',
+    tar: '7.5.24',
+    'brace-expansion': '5.0.12', 'balanced-match': '4.0.4',
   })) {
     assert.equal(npmRequire(`${name}/package.json`).version, version, name);
   }
-  assert.equal(require('minimatch/package.json').version, '11.0.3');
+  assert.equal(require('minimatch/package.json').version, '11.0.11');
 });
 
 test('bundled npm consumers resolve compatible patched dependency ranges', () => {
@@ -40,7 +71,7 @@ test('bundled npm consumers resolve compatible patched dependency ranges', () =>
       if (fs.existsSync(manifestPath)) {
         const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
         const fromPackage = createRequire(manifestPath);
-        for (const name of ['glob', 'minimatch', 'path-scurry', '@isaacs/nonrecursive-glob-match']) {
+        for (const name of ['glob', 'minimatch', 'path-scurry', '@isaacs/nonrecursive-glob-match', 'tar', 'brace-expansion', 'balanced-match']) {
           const range = manifest.dependencies?.[name];
           if (!range) continue;
           const version = fromPackage(`${name}/package.json`).version;
@@ -82,6 +113,41 @@ test('glob cancellation stops background filesystem traversal', async t => {
   assert.equal(reads, settled, 'Filesystem traversal continued after cancellation');
 });
 
+test('patched matcher preserves escaped literals and bounded ignore expansion', async t => {
+  const matcher = npmRequire('minimatch');
+  for (const literal of ['a*b', 'a?b', '[fixture]', '{a,b}']) {
+    const escaped = matcher.escape(literal, { magicalBraces: true });
+    assert.equal(matcher.minimatch(literal, escaped), true);
+    assert.equal(matcher.minimatch('unrelated', escaped), false);
+  }
+  const root = fs.mkdtempSync(join(tmpdir(), 'npm-glob-ignore-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  fs.writeFileSync(join(root, 'fixture.txt'), 'fixture');
+  const result = spawnSync(process.execPath, ['--input-type=commonjs', '-e',
+    "(async()=>{try{const files=await require(process.argv[1]).glob('*',{cwd:process.argv[2],ignore:'{a,b}'.repeat(20)});require('node:assert/strict').deepEqual(files,['fixture.txt'])}catch(error){if(error.message!=='pattern is too long')throw error}process.stdout.write('bounded')})()",
+    npmRequire.resolve('glob'), root,
+  ], { encoding: 'utf8', timeout: 2000 });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, 'bounded');
+});
+
+test('patched bundled tar retains npm consumer APIs', async t => {
+  const root = fs.mkdtempSync(join(tmpdir(), 'npm-tar-compat-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const input = join(root, 'input');
+  const output = join(root, 'output');
+  fs.mkdirSync(input);
+  fs.mkdirSync(output);
+  fs.writeFileSync(join(input, 'fixture.txt'), 'fixture');
+  const tar = npmRequire('tar');
+  const file = join(root, 'fixture.tgz');
+  await tar.c({ gzip: true, cwd: input, file }, ['fixture.txt']);
+  await tar.x({ cwd: output, file });
+  assert.equal(fs.readFileSync(join(output, 'fixture.txt'), 'utf8'), 'fixture');
+
+});
+
 test('minimatch handles amplification patterns within a bounded child process', () => {
   const result = spawnSync(process.execPath, ['--input-type=commonjs', '-e',
     "const {minimatch}=require(process.argv[1]); const result=minimatch('path/file.js','**/../'.repeat(20)+'*.js',{optimizationLevel:2}); if(typeof result!=='boolean') process.exit(1)",
@@ -96,12 +162,15 @@ test('installed OpenClaw expands wildcard environment-file paths with minimatch 
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   for (const name of ['first.env', 'second.env', 'other.txt']) fs.writeFileSync(join(root, name), 'FIXTURE=true');
   const source = fs.readFileSync(hostConsumerURL, 'utf8');
-  const region = source.split('//#region src/daemon/systemd-environment-file-pattern.ts\n')[1]?.split('//#endregion')[0];
+  const region = hostVersion === '2026.12.4'
+    ? source.slice(source.indexOf('async function expandSystemdEnvironmentFilePattern('), source.indexOf('function serializeSystemdEnvironmentFileValue('))
+    : source.split('//#region src/daemon/systemd-environment-file-pattern.ts\n')[1]?.split('//#endregion')[0];
   assert.ok(region, 'Locked consumer region is missing');
   // Execute the installed consumer's actual function in a context containing only
   // its filesystem/matcher dependencies; do not initialize an OpenClaw host.
   const expand = runInNewContext(`(${region.trim()})`, {
-    fs$1: fs.promises, Minimatch: require('minimatch').Minimatch,
+    fs: fs.promises, fs$1: fs.promises,
+    lstatIfExists: path => fs.promises.lstat(path).catch(error => { if (error.code === 'ENOENT') return undefined; throw error; }), Minimatch: require('minimatch').Minimatch,
     hasErrnoCode: (error, code) => error?.code === code,
   });
   const matches = await expand(join(root, '*.env'));
@@ -120,7 +189,9 @@ test('OpenClaw compatibility patch is idempotent and rejects upstream drift', t 
   fs.copyFileSync(new URL('./patch-openclaw-minimatch.mjs', import.meta.url), script);
   const consumer = join(host, 'dist', hostConsumer);
   const installed = fs.readFileSync(hostConsumerURL, 'utf8');
-  fs.writeFileSync(consumer, installed.replace('part !== null && typeof part === "object" && typeof part.test === "function" && part.test(entry)', 'part instanceof RegExp && part.test(entry)'));
+  const match = hostVersion === '2026.12.4' ? 'e instanceof RegExp&&e.test(i)' : 'part instanceof RegExp && part.test(entry)';
+  const replacement = hostVersion === '2026.12.4' ? 'e!==null&&typeof e===`object`&&typeof e.test===`function`&&e.test(i)' : 'part !== null && typeof part === "object" && typeof part.test === "function" && part.test(entry)';
+  fs.writeFileSync(consumer, installed.replace(replacement, match));
   const run = () => spawnSync(process.execPath, [script], { encoding: 'utf8', timeout: 2000 });
   assert.equal(run().status, 0);
   assert.equal(fs.readFileSync(consumer, 'utf8'), installed);
@@ -160,6 +231,11 @@ test('patched npm installs, discovers and packs workspaces offline', t => {
   };
   run('install', '--json');
   assert.deepEqual(Object.keys(run('pkg', 'get', 'name', '--workspaces', '--json')).sort(), ['fixture-a', 'fixture-b']);
-  const packages = Object.values(run('pack', '--dry-run', '--workspaces', '--json'));
+  const packages = Object.values(run('pack', '--workspaces', '--json'));
   assert.deepEqual(packages.map(item => item.name).sort(), ['fixture-a', 'fixture-b']);
+  const consumer = join(root, 'consumer');
+  fs.mkdirSync(consumer);
+  fs.writeFileSync(join(consumer, 'package.json'), JSON.stringify({ name: 'fixture-consumer', private: true }));
+  run('install', '--prefix', consumer, join(root, 'fixture-a-1.0.0.tgz'), '--json');
+  assert.equal(JSON.parse(fs.readFileSync(join(consumer, 'node_modules/fixture-a/package.json'), 'utf8')).name, 'fixture-a');
 });

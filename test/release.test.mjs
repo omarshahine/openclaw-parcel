@@ -1,9 +1,49 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, cpSync, statSync, rmSync, unlinkSync, readdirSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, cpSync, statSync, rmSync, unlinkSync, readdirSync, existsSync, rmdirSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
+
+function packagingFixture(t) {
+  const directory = mkdtempSync(join(tmpdir(), "parcel-pack-fixture-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  mkdirSync(join(directory, "scripts"));
+  cpSync("scripts/pack-isolated.mjs", join(directory, "scripts/pack-isolated.mjs"));
+  writeFileSync(join(directory, "package.json"), JSON.stringify({ name: "@fixture/package", version: "1.0.0", files: ["dist/"] }));
+  writeFileSync(join(directory, "tsconfig.json"), JSON.stringify({ compilerOptions: { outDir: "dist", types: [] }, files: ["index.ts"] }));
+  writeFileSync(join(directory, "index.ts"), "export const fixture = true;\n");
+  symlinkSync(resolve("node_modules"), join(directory, "node_modules"), "dir");
+  execFileSync("git", ["init", "--quiet", directory]);
+  execFileSync("git", ["add", "scripts", "package.json", "tsconfig.json", "index.ts"], { cwd: directory });
+  return directory;
+}
+
+test("isolated packaging explains uncommitted tracked deletions and cleans staging", t => {
+  const directory = packagingFixture(t);
+  unlinkSync(join(directory, "index.ts"));
+  const result = spawnSync(process.execPath, [join(directory, "scripts/pack-isolated.mjs"), directory], {
+    encoding: "utf8", env: { ...process.env, TMPDIR: directory, TMP: directory, TEMP: directory },
+  });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Tracked files are missing.*index.ts.*Commit or restore/);
+  assert.deepEqual(readdirSync(directory).filter(name => name.startsWith("parcel-pack-")), []);
+});
+
+test("isolated packaging reports npm's scoped archive filename", t => {
+  const directory = packagingFixture(t);
+  const result = execFileSync(process.execPath, [join(directory, "scripts/pack-isolated.mjs"), directory], { encoding: "utf8" });
+  assert.match(result, /Packed isolated source snapshot: fixture-package-1.0.0.tgz/);
+  assert.ok(existsSync(join(directory, "fixture-package-1.0.0.tgz")));
+});
+
+test("isolated packaging accepts tracked dangling symlinks", t => {
+  const directory = packagingFixture(t);
+  symlinkSync("missing-target", join(directory, "fixture-link"));
+  execFileSync("git", ["add", "fixture-link"], { cwd: directory });
+  const result = execFileSync(process.execPath, [join(directory, "scripts/pack-isolated.mjs"), directory], { encoding: "utf8" });
+  assert.match(result, /Packed isolated source snapshot/);
+});
 
 test("version validation rejects missing, empty, non-string and malformed versions", () => {
   for (const version of [undefined, "", 12, null]) {
@@ -48,16 +88,18 @@ test("test compilation preserves package output", (t) => {
   const output = mkdtempSync(join(tmpdir(), "parcel-test-build-"));
   t.after(() => rmSync(output, { recursive: true, force: true }));
   const sharedOutput = resolve(".test-dist", "lib", "api-client.js");
-  const sharedModifiedAt = statSync(sharedOutput).mtimeMs;
+  const sharedModifiedAt = existsSync(sharedOutput) ? statSync(sharedOutput).mtimeMs : null;
   const sentinel = resolve("dist", "test-build-sentinel");
+  const hadDist = existsSync("dist");
   mkdirSync("dist", { recursive: true });
   writeFileSync(sentinel, "package output");
-  t.after(() => unlinkSync(sentinel));
+  t.after(() => { unlinkSync(sentinel); if (!hadDist) rmdirSync("dist"); });
   const pkg = JSON.parse(readFileSync("package.json", "utf8"));
-  execFileSync("npm", ["run", pkg.scripts["build:test"] ? "build:test" : "build", "--", "--outDir", output], { stdio: "pipe" });
+  assert.ok(pkg.scripts["build:test"], "build:test script is required");
+  execFileSync("npm", ["run", "build:test", "--", "--outDir", output], { stdio: "pipe" });
   assert.match(readFileSync(join(output, "lib", "api-client.js"), "utf8"), /ParcelAPIClient/);
   assert.equal(readFileSync(sentinel, "utf8"), "package output");
-  assert.equal(statSync(sharedOutput).mtimeMs, sharedModifiedAt, "must not rewrite modules imported by parallel tests");
+  assert.equal(existsSync(sharedOutput) ? statSync(sharedOutput).mtimeMs : null, sharedModifiedAt, "must not rewrite modules imported by parallel tests");
 });
 
 test("future vendored archives remain visible to Git", () => {
@@ -71,17 +113,15 @@ test("packaging builds its own output without replacing shared dist", (t) => {
   const directory = mkdtempSync(join(tmpdir(), "parcel-pack-test-"));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const sentinel = resolve("dist", "pack-sentinel");
+  const hadDist = existsSync("dist");
   mkdirSync("dist", { recursive: true });
   writeFileSync(sentinel, "shared output");
-  t.after(() => unlinkSync(sentinel));
+  t.after(() => { unlinkSync(sentinel); if (!hadDist) rmdirSync("dist"); });
   const pkg = JSON.parse(readFileSync("package.json", "utf8"));
-  if (pkg.scripts["pack:isolated"]) {
-    execFileSync("npm", ["run", "pack:isolated", "--", directory], {
-      stdio: "pipe", env: { ...process.env, TMPDIR: directory, TMP: directory, TEMP: directory },
-    });
-  } else {
-    execFileSync("npm", ["pack", "--pack-destination", directory], { stdio: "pipe" });
-  }
+  assert.ok(pkg.scripts["pack:isolated"], "pack:isolated script is required");
+  execFileSync("npm", ["run", "pack:isolated", "--", directory], {
+    stdio: "pipe", env: { ...process.env, TMPDIR: directory, TMP: directory, TEMP: directory },
+  });
   assert.equal(readFileSync(sentinel, "utf8"), "shared output");
   const archive = join(directory, `openclaw-parcel-${pkg.version}.tgz`);
   assert.deepEqual(readdirSync(directory).filter(name => name.startsWith("parcel-pack-")), [], "staging directory must be cleaned after packing");
