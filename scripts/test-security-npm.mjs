@@ -95,7 +95,7 @@ test('patched matcher preserves escaped literals and bounded ignore expansion', 
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   fs.writeFileSync(join(root, 'fixture.txt'), 'fixture');
   const result = spawnSync(process.execPath, ['--input-type=commonjs', '-e',
-    "(async()=>{try{await require(process.argv[1]).glob('*',{cwd:process.argv[2],ignore:'{a,b}'.repeat(20)});process.exitCode=1}catch(error){if(error.message!=='pattern is too long')throw error;process.stdout.write('bounded')}})()",
+    "(async()=>{try{const files=await require(process.argv[1]).glob('*',{cwd:process.argv[2],ignore:'{a,b}'.repeat(20)});require('node:assert/strict').deepEqual(files,['fixture.txt'])}catch(error){if(error.message!=='pattern is too long')throw error}process.stdout.write('bounded')})()",
     npmRequire.resolve('glob'), root,
   ], { encoding: 'utf8', timeout: 2000 });
   assert.ifError(result.error);
