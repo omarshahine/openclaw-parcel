@@ -115,7 +115,7 @@ test('glob cancellation stops background filesystem traversal', async t => {
 
 test('patched matcher preserves escaped literals and bounded ignore expansion', async t => {
   const matcher = npmRequire('minimatch');
-  for (const literal of ['a*b', 'a?b', '[fixture]', '{a,b}']) {
+  for (const literal of ['a*b', 'a?b', '[fixture]', '{a,b}', '!fixture', '#fixture']) {
     const escaped = matcher.escape(literal, { magicalBraces: true });
     assert.equal(matcher.minimatch(literal, escaped), true);
     assert.equal(matcher.minimatch('unrelated', escaped), false);
