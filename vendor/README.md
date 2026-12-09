@@ -41,6 +41,9 @@ npm audit
 npm run plugin:ci
 ```
 
+Downloaded and unpacked sources are cleaned up on success and failure. Pass
+`--keep-sources` to a rebuild or verification run to retain them for debugging.
+
 The rebuild verifies every official tarball against pinned SHA-512 integrity,
 checks all unpatched bytes and executable modes, and produces a deterministic
 archive. CI verifies this provenance, clean-installs, runs the regression suite,
@@ -59,7 +62,8 @@ metadata and preserves executable package bins. The plugin API is unchanged.
 Each consumer patch verifies its original SHA-256 before applying. Provenance
 records every changed path and the compatibility patch hashes. Tests cover
 offline workspace packing/installing, package metadata, patch stripping,
-installed-package diffs and local header installation. CI runs the full audit;
+installed-package diffs and local header installation. Bigint-stat bin modes and
+hard-linked manifests are covered with focused packing regressions. CI runs the full audit;
 no advisory is suppressed.
 
 Keep the tarball, sources, provenance and scripts together. Remove this temporary

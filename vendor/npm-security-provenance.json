@@ -1,8 +1,8 @@
 {
   "archive": "npm-12.2.1-security.20261209.tgz",
   "packageVersion": "12.2.1+security.20261209",
-  "sha256": "bbe40059329403e7bb2f49d687a33953dcc1b4dfb71534d8c062ed69fa45a3e6",
-  "integrity": "sha512-T3wooGT8pmpd2mNtCEh76zXfQvNNihZX3goB8mg4eBF5x4xIsCTNXUkG04hEhKn1awUOMFAzAOXNoVBYtJUcjg==",
+  "sha256": "0578e036c635d2e3d99787ffbb2f9e5276f1b7a18574172ce8f02166d0a0e5c0",
+  "integrity": "sha512-jhaSSfT9ezwvRNLZaQnapyUpkci97af+/5WIh/3HVafiUdMLo7RUI60uj5m6gA8kajN5Xyf2ntAlG4HyxGVhfg==",
   "sources": [
     {
       "name": "npm",
@@ -258,6 +258,7 @@
     "node_modules/npm-packlist/package.json",
     "node_modules/pacote/lib/dir.js",
     "node_modules/pacote/lib/fetcher.js",
+    "node_modules/pacote/lib/util/tar-create-options.js",
     "node_modules/pacote/package.json",
     "node_modules/path-scurry/README.md",
     "node_modules/path-scurry/dist/commonjs/index.d.ts",
@@ -760,13 +761,14 @@
     }
   },
   "compatibilityPatches": {
-    "node_modules/pacote/lib/dir.js": "d9accbfb796b30262b41ed556638b20901be16c11e89e6d89a53157705f215c9",
+    "node_modules/pacote/lib/dir.js": "f14b358bf623520fa3d281290cb23aa0b0ad613b8255245ec081d3810d082afd",
     "node_modules/pacote/lib/fetcher.js": "c2e1350062717c210897fa9f21aa974f73d290c6c331363a4a30b85f1e25e5bd",
     "lib/utils/tar.js": "be17a5924b7d8098aeca01e61da78c299cc8047d736fd8e21d553f4569ba773b",
     "lib/commands/stage/download.js": "711a00f872e6761a775d4298c4793d5a8a532e69e1ff81615c41f227096ec79c",
     "node_modules/libnpmdiff/lib/tarball.js": "a40a24fc87737da75999bb534b3183f4c508db15b96e40de8b5697bc0a3c0a39",
     "node_modules/libnpmdiff/lib/untar.js": "85ca29fc1bc27b7e5816ee61392105f8d151b15fa8a06dcbaa74431f99a3d5d0",
-    "node_modules/node-gyp/lib/install.js": "456705c65acc8a2ef96a05d4a3e718b78762345d574814033beab064a4252512"
+    "node_modules/node-gyp/lib/install.js": "456705c65acc8a2ef96a05d4a3e718b78762345d574814033beab064a4252512",
+    "node_modules/pacote/lib/util/tar-create-options.js": "646e297ec779fc230162cdba5c16934eb284c34418ca53224a434bfef15abd50"
   },
   "unchangedOutsidePatchedBundlesManifestsAndCompatibilityPatches": true
 }

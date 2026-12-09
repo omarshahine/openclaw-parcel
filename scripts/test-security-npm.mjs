@@ -330,3 +330,52 @@ test('tar 8 supports staged package downloads and streamed header installation',
   corruptHeaders = true;
   await assert.rejects(npmRequire('node-gyp/lib/install.js')(gyp, ['24.0.0']));
 });
+
+
+function fixtureDirFetcher(files, extraOptions = {}) {
+  const path = npmRequire.resolve('pacote/lib/dir.js');
+  const fromDir = createRequire(path);
+  const module = { exports: {} };
+  const requireFixture = name => name === 'npm-packlist' ? async () => files
+    : name === './util/tar-create-options.js' ? manifest => ({ ...fromDir(name)(manifest), ...extraOptions })
+    : fromDir(name);
+  runInNewContext(`(function(require, module, exports) {${fs.readFileSync(path, 'utf8')}\n})`, { Buffer })(requireFixture, module, module.exports);
+  return module.exports;
+}
+
+test('pacote preserves executable bins with bigint stats and stripped manifests', async t => {
+  const root = fs.mkdtempSync(join(tmpdir(), 'npm-bin-bigint-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  fs.writeFileSync(join(root, 'cli.js'), '#!/usr/bin/env node\n', { mode: 0o644 });
+  for (const patched of [false, true]) {
+    fs.writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'fixture', version: '1.0.0',
+      bin: { fixture: 'cli.js' }, ...(patched ? { patchedDependencies: {} } : {}) }));
+    const DirFetcher = fixtureDirFetcher(['package.json', 'cli.js'], { bigint: true });
+    const archive = await new DirFetcher(root, { tree: {}, ignoreScripts: true }).tarball();
+    let binMode;
+    for await (const entry of npmRequire('tar').entries(archive)) {
+      if (entry.path === 'package/cli.js') binMode = entry.mode;
+    }
+    assert.equal(binMode & 0o111, 0o111, `executable bits with patchedDependencies=${patched}`);
+  }
+});
+
+test('pacote isolates stripped manifests from hard links in either pack order', async t => {
+  const root = fs.mkdtempSync(join(tmpdir(), 'npm-manifest-hardlink-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const original = JSON.stringify({ name: 'fixture', version: '1.0.0', patchedDependencies: { fixture: 'fixture.patch' } });
+  fs.writeFileSync(join(root, 'package.json'), original);
+  fs.linkSync(join(root, 'package.json'), join(root, 'copy.json'));
+  for (const files of [['package.json', 'copy.json'], ['copy.json', 'package.json']]) {
+    const DirFetcher = fixtureDirFetcher(files);
+    const archive = await new DirFetcher(root, { tree: {}, ignoreScripts: true }).tarball();
+    const members = new Map();
+    for await (const entry of npmRequire('tar').entries(archive)) {
+      members.set(entry.path, { type: entry.type, content: await entry.text() });
+    }
+    assert.equal(members.get('package/package.json').type, 'File');
+    assert.equal(JSON.parse(members.get('package/package.json').content).patchedDependencies, undefined);
+    assert.deepEqual(members.get('package/copy.json'), { type: 'File', content: original });
+    assert.equal(fs.readFileSync(join(root, 'package.json'), 'utf8'), original);
+  }
+});
