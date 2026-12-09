@@ -5,6 +5,31 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
 
+function cleanSharedOutputSentinel(sentinel, directory, hadDirectory) {
+  unlinkSync(sentinel);
+  if (!hadDirectory) {
+    try {
+      rmdirSync(directory);
+    } catch (error) {
+      if (error.code !== "ENOTEMPTY") throw error;
+    }
+  }
+}
+
+test("shared output cleanup preserves files added by a concurrent build", t => {
+  const root = mkdtempSync(join(tmpdir(), "parcel-cleanup-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const directory = join(root, "dist");
+  mkdirSync(directory);
+  const sentinel = join(directory, "sentinel");
+  writeFileSync(sentinel, "fixture");
+  const builtFile = join(directory, "index.js");
+  writeFileSync(builtFile, "export {};");
+  cleanSharedOutputSentinel(sentinel, directory, false);
+  assert.equal(existsSync(sentinel), false);
+  assert.equal(readFileSync(builtFile, "utf8"), "export {};");
+});
+
 function packagingFixture(t) {
   const directory = mkdtempSync(join(tmpdir(), "parcel-pack-fixture-"));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
@@ -45,9 +70,10 @@ test("isolated packaging accepts tracked dangling symlinks", t => {
   assert.match(result, /Packed isolated source snapshot/);
 });
 
-test("version validation rejects missing, empty, non-string and malformed versions", () => {
+test("version validation rejects missing, empty, non-string and malformed versions", t => {
   for (const version of [undefined, "", 12, null]) {
     const directory = mkdtempSync(join(tmpdir(), "parcel-versions-"));
+    t.after(() => rmSync(directory, { recursive: true, force: true }));
     mkdirSync(join(directory, "scripts"));
     cpSync("scripts/check-versions.sh", join(directory, "scripts/check-versions.sh"));
     writeFileSync(join(directory, "package.json"), JSON.stringify({ version }));
@@ -58,8 +84,9 @@ test("version validation rejects missing, empty, non-string and malformed versio
   }
 });
 
-test("registry verification queries the tag version and rejects mismatches", () => {
+test("registry verification queries the tag version and rejects mismatches", t => {
   const directory = mkdtempSync(join(tmpdir(), "parcel-registry-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
   const log = join(directory, "calls");
   writeFileSync(join(directory, "npm"), '#!/bin/sh\nprintf "%s\\n" "$*" >> "$CALL_LOG"\nprintf "%s\\n" "$REGISTRY_VERSION"\n', { mode: 0o755 });
   const workflow = readFileSync(".github/workflows/publish-npm.yml", "utf8");
@@ -93,7 +120,7 @@ test("test compilation preserves package output", (t) => {
   const hadDist = existsSync("dist");
   mkdirSync("dist", { recursive: true });
   writeFileSync(sentinel, "package output");
-  t.after(() => { unlinkSync(sentinel); if (!hadDist) rmdirSync("dist"); });
+  t.after(() => { cleanSharedOutputSentinel(sentinel, "dist", hadDist); });
   const pkg = JSON.parse(readFileSync("package.json", "utf8"));
   assert.ok(pkg.scripts["build:test"], "build:test script is required");
   execFileSync("npm", ["run", "build:test", "--", "--outDir", output], { stdio: "pipe" });
@@ -116,7 +143,7 @@ test("packaging builds its own output without replacing shared dist", (t) => {
   const hadDist = existsSync("dist");
   mkdirSync("dist", { recursive: true });
   writeFileSync(sentinel, "shared output");
-  t.after(() => { unlinkSync(sentinel); if (!hadDist) rmdirSync("dist"); });
+  t.after(() => { cleanSharedOutputSentinel(sentinel, "dist", hadDist); });
   const pkg = JSON.parse(readFileSync("package.json", "utf8"));
   assert.ok(pkg.scripts["pack:isolated"], "pack:isolated script is required");
   execFileSync("npm", ["run", "pack:isolated", "--", directory], {
