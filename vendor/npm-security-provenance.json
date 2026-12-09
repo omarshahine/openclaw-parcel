@@ -1,8 +1,8 @@
 {
   "archive": "npm-12.2.1-security.20261209.tgz",
   "packageVersion": "12.2.1+security.20261209",
-  "sha256": "0578e036c635d2e3d99787ffbb2f9e5276f1b7a18574172ce8f02166d0a0e5c0",
-  "integrity": "sha512-jhaSSfT9ezwvRNLZaQnapyUpkci97af+/5WIh/3HVafiUdMLo7RUI60uj5m6gA8kajN5Xyf2ntAlG4HyxGVhfg==",
+  "sha256": "994c4d3adb8c2c4109b8c292e383a9cc6b2b3c60bee641f566a2a8169e9ac36c",
+  "integrity": "sha512-XzMusH8JqqdnUwQLnAJMG0wACT5ln4nZ10npAzLuaR3S/Vi/ltRAUey9eMmQ1D0i038BdRcXMLfhaBJJUr7pww==",
   "sources": [
     {
       "name": "npm",
@@ -762,12 +762,12 @@
   },
   "compatibilityPatches": {
     "node_modules/pacote/lib/dir.js": "f14b358bf623520fa3d281290cb23aa0b0ad613b8255245ec081d3810d082afd",
-    "node_modules/pacote/lib/fetcher.js": "c2e1350062717c210897fa9f21aa974f73d290c6c331363a4a30b85f1e25e5bd",
+    "node_modules/pacote/lib/fetcher.js": "409e6fe550d16de50c95a0aac20c5b0ad458a68f0f838d8c6d3944ccba240d50",
     "lib/utils/tar.js": "be17a5924b7d8098aeca01e61da78c299cc8047d736fd8e21d553f4569ba773b",
     "lib/commands/stage/download.js": "711a00f872e6761a775d4298c4793d5a8a532e69e1ff81615c41f227096ec79c",
     "node_modules/libnpmdiff/lib/tarball.js": "a40a24fc87737da75999bb534b3183f4c508db15b96e40de8b5697bc0a3c0a39",
     "node_modules/libnpmdiff/lib/untar.js": "85ca29fc1bc27b7e5816ee61392105f8d151b15fa8a06dcbaa74431f99a3d5d0",
-    "node_modules/node-gyp/lib/install.js": "456705c65acc8a2ef96a05d4a3e718b78762345d574814033beab064a4252512",
+    "node_modules/node-gyp/lib/install.js": "f0f846cabb6f1d6d76cdca186c85271953081b18c42ae3a5129247660db3b480",
     "node_modules/pacote/lib/util/tar-create-options.js": "646e297ec779fc230162cdba5c16934eb284c34418ca53224a434bfef15abd50"
   },
   "unchangedOutsidePatchedBundlesManifestsAndCompatibilityPatches": true

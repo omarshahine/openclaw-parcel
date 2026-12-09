@@ -307,12 +307,19 @@ test('tar 8 supports staged package downloads and streamed header installation',
     return Buffer.concat(chunks);
   };
   const packageArchive = await collect(tar.c({ cwd: root, gzip: true }, ['package']));
-  const headers = await collect(tar.c({ cwd: root, gzip: true }, ['headers']));
+  // A valid uncompressed header archive with its final padding delayed.
+  const headers = await collect(tar.c({ cwd: root }, ['headers']));
   const checksum = createHash('sha256').update(headers).digest('hex');
   let corruptHeaders = false;
   const server = createServer((req, res) => {
     if (req.url === '/v24.0.0/SHASUMS256.txt') res.end(`${checksum}  node-v24.0.0-headers.tar.gz\n`);
-    else if (req.url === '/v24.0.0/node-v24.0.0-headers.tar.gz') res.end(corruptHeaders ? Buffer.from('invalid archive') : headers);
+    else if (req.url === '/v24.0.0/node-v24.0.0-headers.tar.gz') {
+      if (corruptHeaders) res.end('invalid archive');
+      else {
+        res.write(headers.subarray(0, -8));
+        setTimeout(() => res.end(headers.subarray(-8)), 100);
+      }
+    }
     else if (req.url === '/-/stage/00000000-0000-4000-8000-000000000000/tarball') res.end(packageArchive);
     else { res.statusCode = 404; res.end(); }
   });
@@ -378,4 +385,34 @@ test('pacote isolates stripped manifests from hard links in either pack order', 
     assert.deepEqual(members.get('package/copy.json'), { type: 'File', content: original });
     assert.equal(fs.readFileSync(join(root, 'package.json'), 'utf8'), original);
   }
+});
+
+
+test('pacote rejects delayed integrity failures after the tar end marker', { timeout: 15000 }, async t => {
+  const root = fs.mkdtempSync(join(tmpdir(), 'npm-integrity-eof-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  fs.mkdirSync(join(root, 'package'));
+  fs.writeFileSync(join(root, 'package', 'package.json'), JSON.stringify({ name: 'fixture', version: '1.0.0' }));
+  const chunks = [];
+  for await (const chunk of npmRequire('tar').c({ cwd: root }, ['package'])) chunks.push(chunk);
+  const archive = Buffer.concat(chunks);
+  const padding = Buffer.alloc(1024);
+  let finishedResponses = 0;
+  const server = createServer((req, res) => {
+    res.write(archive);
+    setTimeout(() => { finishedResponses++; res.end(padding); }, 100);
+  });
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const url = `http://127.0.0.1:${server.address().port}/fixture.tgz`;
+  const opts = { cache: join(root, 'cache'), preferOnline: true, fetchRetries: 0 };
+  const integrity = data => 'sha512-' + createHash('sha512').update(data).digest('base64');
+  await assert.rejects(npmRequire('pacote').extract(url, join(root, 'invalid'), {
+    ...opts, integrity: integrity(Buffer.from('different fixture')),
+  }), { code: 'EINTEGRITY' });
+  const before = finishedResponses;
+  const expected = integrity(Buffer.concat([archive, padding]));
+  const result = await npmRequire('pacote').extract(url, join(root, 'valid'), { ...opts, integrity: expected });
+  assert.ok(finishedResponses > before, 'extraction must await HTTP EOF and cache completion');
+  assert.equal(result.integrity, expected);
 });

@@ -63,7 +63,9 @@ Each consumer patch verifies its original SHA-256 before applying. Provenance
 records every changed path and the compatibility patch hashes. Tests cover
 offline workspace packing/installing, package metadata, patch stripping,
 installed-package diffs and local header installation. Bigint-stat bin modes and
-hard-linked manifests are covered with focused packing regressions. CI runs the full audit;
+hard-linked manifests are covered with focused packing regressions. Extraction
+waits for integrity/cache completion after the tar end marker, and header
+downloads keep hashing through HTTP EOF; delayed-tail fixtures cover both. CI runs the full audit;
 no advisory is suppressed.
 
 Keep the tarball, sources, provenance and scripts together. Remove this temporary
