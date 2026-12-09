@@ -43,9 +43,9 @@
   },
   {
     "name": "tar",
-    "version": "7.5.24",
-    "tarball": "https://registry.npmjs.org/tar/-/tar-7.5.24.tgz",
-    "integrity": "sha512-to/OxuCk5DeVONcjjODT7aeoRq5NIPPlfPc0tNML+wLlnf6u5BcJz97Uukv3pT3jzorkFhUevylkAiBr+ZmV2w=="
+    "version": "8.1.5",
+    "tarball": "https://registry.npmjs.org/tar/-/tar-8.1.5.tgz",
+    "integrity": "sha512-59kJNNa8gqGzB/R+qFijxZx6HY0ItDoEutkEG9BY00b4vbJ9F3QdP4jLg9LkP6sG0fPSBL9wVSCrEhFRHEbjaA=="
   },
   {
     "name": "brace-expansion",
