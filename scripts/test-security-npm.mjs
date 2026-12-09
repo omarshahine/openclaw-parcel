@@ -3,7 +3,10 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawnSync, execFile } from 'node:child_process';
+import { createServer } from 'node:http';
+import { createHash } from 'node:crypto';
+import { promisify } from 'node:util';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import test from 'node:test';
@@ -41,19 +44,19 @@ test('archive inspection handles spaces and excludes the unused spawn tree', t =
   const root = fs.mkdtempSync(join(tmpdir(), 'npm archive spaces '));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const archive = pathToFileURL(join(root, 'security archive.tgz'));
-  fs.copyFileSync(new URL('../vendor/npm-12.2.1-security.20261208.tgz', import.meta.url), archive);
+  fs.copyFileSync(new URL('../vendor/npm-12.2.1-security.20261209.tgz', import.meta.url), archive);
   const result = spawnSync('tar', ['-tzf', fileURLToPath(archive)], { encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
   assert.doesNotMatch(result.stdout, /package\/node_modules\/cross-spawn\//);
 });
 
 test('installed security bundle contains the pinned upstream fixes', () => {
-  assert.equal(npmRequire('./package.json').version, '12.2.1+security.20261208');
+  assert.equal(npmRequire('./package.json').version, '12.2.1+security.20261209');
   for (const [name, version] of Object.entries({
     'ip-address': '10.7.4', undici: '6.29.1', glob: '14.0.8',
     minimatch: '11.0.11', 'path-scurry': '3.0.0',
     '@isaacs/nonrecursive-glob-match': '1.1.0',
-    tar: '7.5.24',
+    tar: '8.1.5',
     'brace-expansion': '5.0.12', 'balanced-match': '4.0.4',
   })) {
     assert.equal(npmRequire(`${name}/package.json`).version, version, name);
@@ -238,4 +241,92 @@ test('patched npm installs, discovers and packs workspaces offline', t => {
   fs.writeFileSync(join(consumer, 'package.json'), JSON.stringify({ name: 'fixture-consumer', private: true }));
   run('install', '--prefix', consumer, join(root, 'fixture-a-1.0.0.tgz'), '--json');
   assert.equal(JSON.parse(fs.readFileSync(join(consumer, 'node_modules/fixture-a/package.json'), 'utf8')).name, 'fixture-a');
+});
+
+
+test('tar 8 consumers preserve package metadata, patch stripping and installed-package diffs', async t => {
+  const root = fs.mkdtempSync(join(tmpdir(), 'npm-tar8-consumers-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const directory = join(root, 'node_modules', 'fixture');
+  fs.mkdirSync(directory, { recursive: true });
+  const manifest = { name: 'fixture', version: '1.0.0', bin: { fixture: 'cli.js' },
+    patchedDependencies: { fixture: 'fixture.patch' } };
+  fs.writeFileSync(join(directory, 'package.json'), JSON.stringify(manifest));
+  fs.writeFileSync(join(directory, 'cli.js'), '#!/usr/bin/env node\n');
+  const pacote = npmRequire('pacote');
+  const Arborist = npmRequire('@npmcli/arborist');
+  const archive = await pacote.tarball(directory, { Arborist, ignoreScripts: true });
+  const tar = npmRequire('tar');
+  let packedManifest;
+  for await (const entry of tar.entries(archive)) {
+    if (entry.path === 'package/package.json') packedManifest = JSON.parse(await entry.text());
+  }
+  assert.equal(packedManifest.patchedDependencies, undefined);
+  assert.deepEqual(JSON.parse(fs.readFileSync(join(directory, 'package.json'), 'utf8')), manifest);
+  const { getContents } = npmRequire('./lib/utils/tar.js');
+  const metadata = await getContents(manifest, archive);
+  assert.ok(metadata.files.some(file => file.path === 'cli.js' && (file.mode & 0o111) === 0o111));
+  assert.ok(metadata.entryCount >= 2);
+  const diff = npmRequire('libnpmdiff');
+  const other = join(root, 'other');
+  fs.mkdirSync(other);
+  fs.writeFileSync(join(other, 'package.json'), JSON.stringify({ name: 'fixture', version: '1.0.1' }));
+  fs.writeFileSync(join(other, 'cli.js'), '#!/usr/bin/env node\n// changed\n');
+  const result = await diff([directory, other], { where: root, offline: true, ignoreScripts: true });
+  assert.match(result, /changed/);
+  assert.match(result, /cli\.js/);
+});
+
+test('node-gyp installs local headers with tar 8', { skip: process.platform === 'win32' }, async t => {
+  const root = fs.mkdtempSync(join(tmpdir(), 'npm-tar8-headers-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const input = join(root, 'input');
+  fs.mkdirSync(join(input, 'include', 'node'), { recursive: true });
+  fs.writeFileSync(join(input, 'include', 'node', 'fixture.h'), '// fixture\n');
+  const archive = join(root, 'headers.tgz');
+  await npmRequire('tar').c({ cwd: root, file: archive, gzip: true }, ['input']);
+  const install = npmRequire('node-gyp/lib/install.js');
+  const gyp = { opts: { tarball: archive }, devDir: join(root, 'headers'),
+    package: { installVersion: 11 }, commands: { remove: async () => {} } };
+  await install(gyp, ['24.0.0']);
+  assert.equal(fs.readFileSync(join(gyp.devDir, '24.0.0', 'include', 'node', 'fixture.h'), 'utf8'), '// fixture\n');
+});
+
+
+test('tar 8 supports staged package downloads and streamed header installation', { skip: process.platform === 'win32', timeout: 15000 }, async t => {
+  const root = fs.mkdtempSync(join(tmpdir(), 'npm-tar8-network-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  fs.mkdirSync(join(root, 'package'));
+  fs.writeFileSync(join(root, 'package', 'package.json'), JSON.stringify({ name: 'fixture', version: '1.0.0' }));
+  fs.mkdirSync(join(root, 'headers', 'include', 'node'), { recursive: true });
+  fs.writeFileSync(join(root, 'headers', 'include', 'node', 'fixture.h'), '// fixture\n');
+  const tar = npmRequire('tar');
+  const collect = async input => {
+    const chunks = [];
+    for await (const chunk of input) chunks.push(chunk);
+    return Buffer.concat(chunks);
+  };
+  const packageArchive = await collect(tar.c({ cwd: root, gzip: true }, ['package']));
+  const headers = await collect(tar.c({ cwd: root, gzip: true }, ['headers']));
+  const checksum = createHash('sha256').update(headers).digest('hex');
+  let corruptHeaders = false;
+  const server = createServer((req, res) => {
+    if (req.url === '/v24.0.0/SHASUMS256.txt') res.end(`${checksum}  node-v24.0.0-headers.tar.gz\n`);
+    else if (req.url === '/v24.0.0/node-v24.0.0-headers.tar.gz') res.end(corruptHeaders ? Buffer.from('invalid archive') : headers);
+    else if (req.url === '/-/stage/00000000-0000-4000-8000-000000000000/tarball') res.end(packageArchive);
+    else { res.statusCode = 404; res.end(); }
+  });
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const registry = `http://127.0.0.1:${server.address().port}`;
+  await promisify(execFile)(process.execPath, [join(npmRoot, 'bin/npm-cli.js'), 'stage', 'download',
+    '00000000-0000-4000-8000-000000000000', '--registry', registry, '--cache', join(root, 'cache')],
+  { cwd: root, timeout: 10000, env: { PATH: process.env.PATH, HOME: root } });
+  assert.deepEqual(fs.readFileSync(join(root, 'fixture-1.0.0-00000000-0000-4000-8000-000000000000.tgz')), packageArchive);
+  const gyp = { opts: { 'dist-url': registry }, devDir: join(root, 'installed-headers'),
+    package: { installVersion: 11 }, commands: { remove: async () => {} } };
+  await npmRequire('node-gyp/lib/install.js')(gyp, ['24.0.0']);
+  assert.equal(fs.readFileSync(join(gyp.devDir, '24.0.0', 'include', 'node', 'fixture.h'), 'utf8'), '// fixture\n');
+  corruptHeaders = true;
+  await assert.rejects(npmRequire('node-gyp/lib/install.js')(gyp, ['24.0.0']));
 });

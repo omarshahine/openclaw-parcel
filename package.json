@@ -62,7 +62,7 @@
   "devDependencies": {
     "@openclaw/plugin-inspector": "0.5.0",
     "@types/node": "^26.4.0",
-    "npm": "file:vendor/npm-12.2.1-security.20261208.tgz",
+    "npm": "file:vendor/npm-12.2.1-security.20261209.tgz",
     "openclaw": "^2026.12.4",
     "typescript": "^7.0.2"
   },

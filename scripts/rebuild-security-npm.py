@@ -23,14 +23,14 @@ CHECK = parser.parse_args().check
 
 ROOT = Path(__file__).resolve().parent.parent
 VENDOR = ROOT / "vendor"
-VERSION = "12.2.1+security.20261208"
-ARCHIVE = "npm-12.2.1-security.20261208.tgz"
+VERSION = "12.2.1+security.20261209"
+ARCHIVE = "npm-12.2.1-security.20261209.tgz"
 SOURCES = json.loads((VENDOR / "npm-security-sources.json").read_text())
 EXPECTED = {
     "npm": "12.2.1", "ip-address": "10.7.4", "undici": "6.29.1",
     "glob": "14.0.8", "minimatch": "11.0.11", "path-scurry": "3.0.0",
     "@isaacs/nonrecursive-glob-match": "1.1.0",
-    "tar": "7.5.24",
+    "tar": "8.1.5",
     "brace-expansion": "5.0.12", "balanced-match": "4.0.4",
 }
 PATCHES = {name: version for name, version in EXPECTED.items() if name != "npm"}
@@ -39,7 +39,10 @@ PATCHES = {name: version for name, version in EXPECTED.items() if name != "npm"}
 RANGES = {name: "^" + version for name, version in PATCHES.items()}
 if len(SOURCES) != len(EXPECTED) or {s["name"]: s["version"] for s in SOURCES} != EXPECTED:
     raise ValueError("Unexpected source package set")
-WORK = Path(tempfile.mkdtemp(prefix="npm-security-bundle-"))
+CACHE = ROOT / ".cache"
+CACHE.mkdir(exist_ok=True)
+WORK = Path(tempfile.mkdtemp(prefix="npm-security-bundle-", dir=CACHE))
+COMPAT = json.loads((VENDOR / "npm-tar8-patches.json").read_text())
 
 
 def unpack(archive, destination):
@@ -100,6 +103,19 @@ for name in PATCHES:
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copytree(packages[name], target, symlinks=True)
 
+for relative, patch in COMPAT.items():
+    path = package / relative
+    if hashlib.sha256(path.read_bytes()).hexdigest() != patch["beforeSha256"]:
+        raise ValueError("Tar compatibility consumer changed: " + relative)
+    content = path.read_text()
+    for edit in patch["edits"]:
+        if content.count(edit["before"]) != 1:
+            raise ValueError("Tar compatibility edit is ambiguous: " + relative)
+        content = content.replace(edit["before"], edit["after"])
+    if hashlib.sha256(content.encode()).hexdigest() != patch["afterSha256"]:
+        raise ValueError("Tar compatibility result differs: " + relative)
+    path.write_text(content)
+
 changed_manifests = {}
 for path in sorted(package.rglob("package.json")):
     relative = path.relative_to(package).as_posix()
@@ -121,7 +137,7 @@ for path in sorted(package.rglob("package.json")):
 
 after = snapshot(package)
 changed = sorted(k for k in before.keys() | after.keys() if before.get(k) != after.get(k))
-allowed_manifests = {"package.json", *changed_manifests}
+allowed_manifests = {"package.json", *changed_manifests, *COMPAT}
 if any(k not in allowed_manifests and not any(k.startswith("node_modules/" + name + "/") for name in PATCHES) for k in changed):
     raise ValueError("Unexpected file changes outside patched bundles and dependency manifests")
 
@@ -132,7 +148,7 @@ if CHECK:
         raise ValueError("Committed archive differs from the pinned patched source tree")
     data = archive.read_bytes()
     provenance = json.loads((VENDOR / "npm-security-provenance.json").read_text())
-    expected = {"archive": ARCHIVE, "packageVersion": VERSION, "sha256": hashlib.sha256(data).hexdigest(), "integrity": "sha512-" + base64.b64encode(hashlib.sha512(data).digest()).decode(), "sources": SOURCES, "changedFiles": changed, "changedManifestDependencies": changed_manifests, "unchangedOutsidePatchedBundlesAndManifests": True}
+    expected = {"archive": ARCHIVE, "packageVersion": VERSION, "sha256": hashlib.sha256(data).hexdigest(), "integrity": "sha512-" + base64.b64encode(hashlib.sha512(data).digest()).decode(), "sources": SOURCES, "changedFiles": changed, "changedManifestDependencies": changed_manifests, "compatibilityPatches": {name: patch["afterSha256"] for name, patch in COMPAT.items()}, "unchangedOutsidePatchedBundlesManifestsAndCompatibilityPatches": True}
     if provenance != expected:
         raise ValueError("Committed archive provenance mismatch")
     print(json.dumps({"verified": True, "archive": str(archive), "sha256": expected["sha256"], "changedFiles": len(changed)}, indent=2))
@@ -162,6 +178,6 @@ verified = unpack(output, WORK / "verification")
 if snapshot(verified) != after:
     raise ValueError("Generated archive does not match the verified patched tree")
 data = output.read_bytes()
-provenance = {"archive": ARCHIVE, "packageVersion": VERSION, "sha256": hashlib.sha256(data).hexdigest(), "integrity": "sha512-" + base64.b64encode(hashlib.sha512(data).digest()).decode(), "sources": SOURCES, "changedFiles": changed, "changedManifestDependencies": changed_manifests, "unchangedOutsidePatchedBundlesAndManifests": True}
+provenance = {"archive": ARCHIVE, "packageVersion": VERSION, "sha256": hashlib.sha256(data).hexdigest(), "integrity": "sha512-" + base64.b64encode(hashlib.sha512(data).digest()).decode(), "sources": SOURCES, "changedFiles": changed, "changedManifestDependencies": changed_manifests, "compatibilityPatches": {name: patch["afterSha256"] for name, patch in COMPAT.items()}, "unchangedOutsidePatchedBundlesManifestsAndCompatibilityPatches": True}
 (VENDOR / "npm-security-provenance.json").write_text(json.dumps(provenance, indent=2) + "\n")
 print(json.dumps({"archive": str(output), "sha256": provenance["sha256"], "integrity": provenance["integrity"], "changedFiles": len(changed), "temporarySources": str(WORK)}, indent=2))

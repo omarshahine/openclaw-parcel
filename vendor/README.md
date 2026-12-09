@@ -1,9 +1,9 @@
 # Temporary npm security bundle
 
 This is a local, reproducible npm 12.2.1 security rebuild, not an official npm
-release. The 12.2.1+security.20261208 bundle pins ip-address 10.7.4, undici
+release. The 12.2.1+security.20261209 bundle pins ip-address 10.7.4, undici
 6.29.1, glob 14.0.8, minimatch 11.0.11, path-scurry 3.0.0,
-@isaacs/nonrecursive-glob-match 1.1.0, tar 7.5.24, brace-expansion 5.0.12
+@isaacs/nonrecursive-glob-match 1.1.0, tar 8.1.5, brace-expansion 5.0.12
 and balanced-match 4.0.4. Cross-spawn is not an npm runtime dependency and
 is not added to this bundle. The installed MCP SDK stdio consumers resolve
 the patched top-level cross-spawn 7.1.2, covered by consumer-resolution tests.
@@ -11,6 +11,7 @@ the patched top-level cross-spawn 7.1.2, covered by consumer-resolution tests.
 Official npm 12.2.3 still declares tar 7 and older matcher dependencies.
 Root overrides cannot replace npm's bundled files. The rebuild replaces only
 the pinned package directories and updates bundled consumers' declared ranges.
+The reviewed compatibility patches below update the affected tar consumers.
 All other code and license notices remain unchanged. The sources, every changed
 path, range edits, and archive hashes are recorded in the provenance JSON.
 
@@ -47,19 +48,19 @@ and audits the complete tree. Tests exercise cancellation, bounded hostile glob
 patterns, actual installed OpenClaw wildcard expansion, patch drift rejection,
 and offline npm workspace discovery/install/packing.
 
-## Remaining audit findings
+## Tar 8 compatibility
 
-Tar 7.5.24 remains affected by extraction and resource-exhaustion advisories.
-Tar 8.1.5 clears those advisories, but its Promise-based create API breaks
-pacote: npm pack fails with `source.once is not a function`. An offline
-workspace pack and archive-install regression test covers this dependency
-edge. Keep tar 7 until upstream npm/pacote support tar 8 or a reviewed
-backport fixes tar 7. No advisory is suppressed and CI still runs npm audit.
-The six high audit findings are tar and the dependent pacote, libnpmdiff,
-node-gyp, npm and OpenClaw packages.
+Tar 8.1.5 fixes the extraction and resource-exhaustion advisories affecting tar 7.
+It returns Web streams for archive creation and uses explicit input with async
+extraction and listing. The pinned patches in `npm-tar8-patches.json` adapt npm,
+pacote, libnpmdiff and node-gyp to those APIs. Pacote still strips local patch
+metadata and preserves executable package bins. The plugin API is unchanged.
 
-Archive SHA-256:
-`ee3c3331cb5817c033cd28074eada79f2bfc05db458b6f46034f3efe30add729`
+Each consumer patch verifies its original SHA-256 before applying. Provenance
+records every changed path and the compatibility patch hashes. Tests cover
+offline workspace packing/installing, package metadata, patch stripping,
+installed-package diffs and local header installation. CI runs the full audit;
+no advisory is suppressed.
 
 Keep the tarball, sources, provenance and scripts together. Remove this temporary
 rebuild and compatibility hook once official npm/OpenClaw releases bundle fixed,

@@ -1,0 +1,100 @@
+{
+  "node_modules/pacote/lib/dir.js": {
+    "beforeSha256": "8ac1c50bdb3a74d6c3e3730185b681fe3f474b3e907cc0614b905338c3b55339",
+    "afterSha256": "d9accbfb796b30262b41ed556638b20901be16c11e89e6d89a53157705f215c9",
+    "edits": [
+      {
+        "before": "const packlist = require('npm-packlist')\nconst runScript = require('@npmcli/run-script')\nconst tar = require('tar')\nconst { Minipass } = require('minipass')\nconst PackageJson = require('@npmcli/package-json')\nconst Fetcher = require('./fetcher.js')\n",
+        "after": "const packlist = require('npm-packlist')\nconst runScript = require('@npmcli/run-script')\nconst tar = require('tar')\nconst { Readable } = require('node:stream')\nconst { createReadStream } = require('node:fs')\nconst { Minipass } = require('minipass')\nconst PackageJson = require('@npmcli/package-json')\nconst Fetcher = require('./fetcher.js')\n"
+      },
+      {
+        "before": "      })\n      .then(async files => {\n        const { options, cleanup } = await this.#tarOptions()\n        const source = tar.c(options, files)\n        // the strip temp file must outlive content consumption, so clean up once the stream is done\n        source.once('end', cleanup)\n        source.once('error', cleanup)\n",
+        "after": "      })\n      .then(async files => {\n        const { options, cleanup } = await this.#tarOptions()\n        const source = Readable.fromWeb(tar.c(options, files))\n        // the strip temp file must outlive content consumption, so clean up once the stream is done\n        source.once('end', cleanup)\n        source.once('error', cleanup)\n"
+      },
+      {
+        "before": "    options.onWriteEntry = (entry) => {\n      if (entry.path === 'package.json') {\n        entry.absolute = strippedPath\n        entry.stat.size = size\n        entry.stat.nlink = 1\n      }\n    }\n\n",
+        "after": "    options.onWriteEntry = (entry) => {\n      if (entry.path === 'package.json') {\n        entry.absolute = strippedPath\n        entry.size = size\n        entry.nlink = 1\n        entry.body = createReadStream(strippedPath)\n      }\n    }\n\n"
+      }
+    ]
+  },
+  "node_modules/pacote/lib/fetcher.js": {
+    "beforeSha256": "b7d5a642322323017f778d113729a87dd340d4155bab90c44089b8b0ffced486",
+    "afterSha256": "c2e1350062717c210897fa9f21aa974f73d290c6c331363a4a30b85f1e25e5bd",
+    "edits": [
+      {
+        "before": "    return this.#toFile(dest)\n  }\n\n  #extract (dest, tarball) {\n    const extractor = tar.x(this.#tarxOptions({ cwd: dest }))\n    const p = new Promise((resolve, reject) => {\n      extractor.on('end', () => {\n        resolve({\n          resolved: this.resolved,\n          integrity: this.integrity && String(this.integrity),\n          from: this.from,\n        })\n      })\n\n      extractor.on('error', er => {\n        log.warn('tar', er.message)\n        log.silly('tar', er)\n        reject(er)\n      })\n\n      tarball.on('error', er => reject(er))\n    })\n\n    tarball.pipe(extractor)\n    return p\n  }\n\n  // always ensure that entries are at least as permissive as our configured\n",
+        "after": "    return this.#toFile(dest)\n  }\n\n  async #extract (dest, tarball) {\n    await tar.x({ ...this.#tarxOptions({ cwd: dest }), input: tarball })\n    return {\n      resolved: this.resolved,\n      integrity: this.integrity && String(this.integrity),\n      from: this.from,\n    }\n  }\n\n  // always ensure that entries are at least as permissive as our configured\n"
+      }
+    ]
+  },
+  "lib/utils/tar.js": {
+    "beforeSha256": "4e2b3f4dd2d35e3eb31fe27c91ca89798e832aa813db946c8773fffab50ceae6",
+    "afterSha256": "be17a5924b7d8098aeca01e61da78c299cc8047d736fd8e21d553f4569ba773b",
+    "edits": [
+      {
+        "before": "  let totalEntrySize = 0\n\n  // reads contents of tarball\n  const stream = tar.t({\n    onentry (entry) {\n      totalEntries++\n      totalEntrySize += entry.size\n",
+        "after": "  let totalEntrySize = 0\n\n  // reads contents of tarball\n  await tar.t({\n    input: tarball,\n    onentry (entry) {\n      totalEntries++\n      totalEntrySize += entry.size\n"
+      },
+      {
+        "before": "      })\n    },\n  })\n  stream.end(tarball)\n\n  const integrity = ssri.fromData(tarball, {\n    algorithms: ['sha1', 'sha512'],\n",
+        "after": "      })\n    },\n  })\n\n  const integrity = ssri.fromData(tarball, {\n    algorithms: ['sha1', 'sha512'],\n"
+      }
+    ]
+  },
+  "lib/commands/stage/download.js": {
+    "beforeSha256": "2db24308b3221cb1a0260c654961727c648c4490d8910c0c10c1f4c24e0546c5",
+    "afterSha256": "711a00f872e6761a775d4298c4793d5a8a532e69e1ff81615c41f227096ec79c",
+    "edits": [
+      {
+        "before": "\n  async #readManifestFromTarball (tarballData) {\n    let manifestJson\n    const stream = tar.t({\n      onentry (entry) {\n        if (entry.path === 'package/package.json') {\n          const chunks = []\n          entry.on('data', c => chunks.push(c))\n          entry.on('end', () => {\n            manifestJson = JSON.parse(Buffer.concat(chunks).toString())\n          })\n        } else {\n          entry.resume()\n        }\n      },\n    })\n    // node-tar uses Minipass which processes synchronously on .end()\n    stream.end(tarballData)\n    if (!manifestJson) {\n      throw new Error('Could not read package.json from tarball')\n    }\n",
+        "after": "\n  async #readManifestFromTarball (tarballData) {\n    let manifestJson\n    for await (const entry of tar.entries(tarballData)) {\n      if (entry.path === 'package/package.json') {\n        manifestJson = JSON.parse(await entry.text())\n      }\n    }\n    if (!manifestJson) {\n      throw new Error('Could not read package.json from tarball')\n    }\n"
+      }
+    ]
+  },
+  "node_modules/libnpmdiff/lib/tarball.js": {
+    "beforeSha256": "fb5db8efd2c8c708ab556ceeaa808083032b6ef6a4f86e843c9aef3e55e0a2a7",
+    "afterSha256": "a40a24fc87737da75999bb534b3183f4c508db15b96e40de8b5697bc0a3c0a39",
+    "edits": [
+      {
+        "before": "const pacote = require('pacote')\nconst { tarCreateOptions } = pacote.DirFetcher\nconst tar = require('tar')\n\n// returns a simplified tarball when reading files from node_modules folder,\n// thus avoiding running the prepare scripts and the extra logic from packlist\n",
+        "after": "const pacote = require('pacote')\nconst { tarCreateOptions } = pacote.DirFetcher\nconst tar = require('tar')\nconst { Readable } = require('node:stream')\n\n// returns a simplified tarball when reading files from node_modules folder,\n// thus avoiding running the prepare scripts and the extra logic from packlist\n"
+      },
+      {
+        "before": "      files.map(file => relative(manifest._resolved, file))\n    )\n    .then(files =>\n      tar.c(tarCreateOptions(manifest), files).concat()\n    )\n\nconst tarball = (manifest, opts) => {\n",
+        "after": "      files.map(file => relative(manifest._resolved, file))\n    )\n    .then(files =>\n      Readable.fromWeb(tar.c(tarCreateOptions(manifest), files)).toArray()\n        .then(chunks => Buffer.concat(chunks))\n    )\n\nconst tarball = (manifest, opts) => {\n"
+      }
+    ]
+  },
+  "node_modules/libnpmdiff/lib/untar.js": {
+    "beforeSha256": "945beeab5e36f3f0097570fb52767e51b1dd0fb5b214c32ac3028f71ea37a9f2",
+    "afterSha256": "85ca29fc1bc27b7e5816ee61392105f8d151b15fa8a06dcbaa74431f99a3d5d0",
+    "edits": [
+      {
+        "before": "\n// files and refs are mutating params\n// filterFiles, item, prefix and opts are read-only options\nconst untar = ({ files, refs }, { filterFiles, item, prefix }) => {\n  tar.list({\n    filter: (path, entry) => {\n      const fileMatch = () =>\n        (!filterFiles.length ||\n          filterFiles.some(f => {\n",
+        "after": "\n// files and refs are mutating params\n// filterFiles, item, prefix and opts are read-only options\nconst untar = async ({ files, refs }, { filterFiles, item, prefix }) => {\n  await tar.list({\n    input: item,\n    onEntry: async entry => {\n      const path = entry.path\n      const fileMatch = () =>\n        (!filterFiles.length ||\n          filterFiles.some(f => {\n"
+      },
+      {
+        "before": "        // should skip reading file when using --name-only option\n        let content\n        try {\n          content = entry.concat()\n        } catch (e) {\n          /* istanbul ignore next */\n          throw Object.assign(\n",
+        "after": "        // should skip reading file when using --name-only option\n        let content\n        try {\n          content = Buffer.from(await entry.bytes())\n        } catch (e) {\n          /* istanbul ignore next */\n          throw Object.assign(\n"
+      },
+      {
+        "before": "      }\n    },\n  })\n    .on('error', /* istanbul ignore next */ e => {\n      throw e\n    })\n    .end(item)\n}\n\nconst readTarballs = async (tarballs, opts = {}) => {\n",
+        "after": "      }\n    },\n  })\n}\n\nconst readTarballs = async (tarballs, opts = {}) => {\n"
+      },
+      {
+        "before": "  const filterFiles = opts.diffFiles || []\n\n  for (const i of arr) {\n    untar({\n      files,\n      refs,\n    }, {\n",
+        "after": "  const filterFiles = opts.diffFiles || []\n\n  for (const i of arr) {\n    await untar({\n      files,\n      refs,\n    }, {\n"
+      }
+    ]
+  },
+  "node_modules/node-gyp/lib/install.js": {
+    "beforeSha256": "f0a0017fec48692a8eb8922b6eaff8d12f4a4eb1af4e42f23efa3e8797dff2c3",
+    "afterSha256": "456705c65acc8a2ef96a05d4a3e718b78762345d574814033beab064a4252512",
+    "edits": [
+      {
+        "before": "              throw new Error(`${res.status} response downloading ${release.tarballUrl}`)\n            }\n\n            await pipeline(\n              res.body,\n              // content checksum\n              new ShaSum((_, checksum) => {\n                const filename = path.basename(release.tarballUrl).trim()\n                contentShasums[filename] = checksum\n                log.verbose('content checksum', filename, checksum)\n              }),\n              tar.extract({\n                strip: 1,\n                cwd: tarExtractDir,\n                filter: isValid,\n                onwarn\n              })\n            )\n          } catch (err) {\n          // something went wrong downloading the tarball?\n            if (err.code === 'ENOTFOUND') {\n",
+        "after": "              throw new Error(`${res.status} response downloading ${release.tarballUrl}`)\n            }\n\n            const checksum = new ShaSum((_, hash) => {\n              const filename = path.basename(release.tarballUrl).trim()\n              contentShasums[filename] = hash\n              log.verbose('content checksum', filename, hash)\n            })\n            const abort = new AbortController()\n            try {\n              await Promise.all([\n              pipeline(res.body, checksum, { signal: abort.signal }),\n              tar.extract({\n                input: checksum,\n                strip: 1,\n                cwd: tarExtractDir,\n                filter: isValid,\n                onwarn\n              })\n              ])\n            } catch (error) {\n              abort.abort(error)\n              checksum.destroy(error)\n              throw error\n            }\n          } catch (err) {\n          // something went wrong downloading the tarball?\n            if (err.code === 'ENOTFOUND') {\n"
+      }
+    ]
+  }
+}
