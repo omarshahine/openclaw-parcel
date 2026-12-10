@@ -18,7 +18,7 @@ sources_path = root / 'vendor/npm-security-sources.json'
 sources = json.loads(sources_path.read_text())
 responses = {}
 for source in sources:
-    manifest = json.dumps({'name': source['name'], 'version': source['version']}).encode()
+    manifest = json.dumps({'name': source['name'], 'version': source['version'], 'description': 'Synthetic café 📦 fixture'}, ensure_ascii=False).encode('utf-8')
     output = io.BytesIO()
     with tarfile.open(fileobj=output, mode='w') as stream:
         member = tarfile.TarInfo('package/package.json')

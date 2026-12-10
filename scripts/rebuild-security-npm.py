@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parent.parent
 VENDOR = ROOT / "vendor"
 VERSION = "12.2.1+security.20261209"
 ARCHIVE = "npm-12.2.1-security.20261209.tgz"
-SOURCES = json.loads((VENDOR / "npm-security-sources.json").read_text())
+SOURCES = json.loads((VENDOR / "npm-security-sources.json").read_text(encoding="utf-8"))
 EXPECTED = {
     "npm": "12.2.1", "ip-address": "10.7.4", "undici": "6.29.1",
     "glob": "14.0.8", "minimatch": "11.0.11", "path-scurry": "3.0.0",
@@ -48,7 +48,7 @@ work_context = (nullcontext(tempfile.mkdtemp(prefix="npm-security-bundle-", dir=
                 if args.keep_sources else tempfile.TemporaryDirectory(prefix="npm-security-bundle-", dir=CACHE))
 with work_context as work_directory:
     WORK = Path(work_directory)
-    COMPAT = json.loads((VENDOR / "npm-tar8-patches.json").read_text())
+    COMPAT = json.loads((VENDOR / "npm-tar8-patches.json").read_text(encoding="utf-8"))
 
 
     def unpack(archive, destination):
@@ -91,12 +91,12 @@ with work_context as work_directory:
         archive = WORK / (source["name"].replace("/", "_") + ".tgz")
         with urllib.request.urlopen(url, timeout=90) as response:
             data = response.read()
-        integrity = "sha512-" + base64.b64encode(hashlib.sha512(data).digest()).decode()
+        integrity = "sha512-" + base64.b64encode(hashlib.sha512(data).digest()).decode("utf-8")
         if integrity != source["integrity"]:
             raise ValueError("Source integrity mismatch: " + source["name"])
         archive.write_bytes(data)
         packages[source["name"]] = unpack(archive, WORK / source["name"].replace("/", "_"))
-        manifest = json.loads((packages[source["name"]] / "package.json").read_text())
+        manifest = json.loads((packages[source["name"]] / "package.json").read_text(encoding="utf-8"))
         if manifest["name"] != source["name"] or manifest["version"] != source["version"]:
             raise ValueError("Source manifest mismatch")
 
@@ -118,7 +118,7 @@ with work_context as work_directory:
             if content.count(edit["before"]) != 1:
                 raise ValueError("Tar compatibility edit is ambiguous: " + relative)
             content = content.replace(edit["before"], edit["after"])
-        if hashlib.sha256(content.encode()).hexdigest() != patch["afterSha256"]:
+        if hashlib.sha256(content.encode("utf-8")).hexdigest() != patch["afterSha256"]:
             raise ValueError("Tar compatibility result differs: " + relative)
         path.write_bytes(content.encode("utf-8"))
 
@@ -128,7 +128,7 @@ with work_context as work_directory:
         # Keep every upstream replacement package byte-for-byte identical.
         if any(relative.startswith("node_modules/" + name + "/") for name in PATCHES):
             continue
-        manifest = json.loads(path.read_text())
+        manifest = json.loads(path.read_text(encoding="utf-8"))
         updates = {}
         for name, version_range in RANGES.items():
             if name in manifest.get("dependencies", {}):
@@ -153,8 +153,8 @@ with work_context as work_directory:
         if snapshot(verified) != after:
             raise ValueError("Committed archive differs from the pinned patched source tree")
         data = archive.read_bytes()
-        provenance = json.loads((VENDOR / "npm-security-provenance.json").read_text())
-        expected = {"archive": ARCHIVE, "packageVersion": VERSION, "sha256": hashlib.sha256(data).hexdigest(), "integrity": "sha512-" + base64.b64encode(hashlib.sha512(data).digest()).decode(), "sources": SOURCES, "changedFiles": changed, "changedManifestDependencies": changed_manifests, "compatibilityPatches": {name: patch["afterSha256"] for name, patch in COMPAT.items()}, "unchangedOutsidePatchedBundlesManifestsAndCompatibilityPatches": True}
+        provenance = json.loads((VENDOR / "npm-security-provenance.json").read_text(encoding="utf-8"))
+        expected = {"archive": ARCHIVE, "packageVersion": VERSION, "sha256": hashlib.sha256(data).hexdigest(), "integrity": "sha512-" + base64.b64encode(hashlib.sha512(data).digest()).decode("utf-8"), "sources": SOURCES, "changedFiles": changed, "changedManifestDependencies": changed_manifests, "compatibilityPatches": {name: patch["afterSha256"] for name, patch in COMPAT.items()}, "unchangedOutsidePatchedBundlesManifestsAndCompatibilityPatches": True}
         if provenance != expected:
             raise ValueError("Committed archive provenance mismatch")
         print(json.dumps({"verified": True, "archive": str(archive), "sha256": expected["sha256"], "changedFiles": len(changed)}, indent=2))
@@ -184,6 +184,6 @@ with work_context as work_directory:
     if snapshot(verified) != after:
         raise ValueError("Generated archive does not match the verified patched tree")
     data = output.read_bytes()
-    provenance = {"archive": ARCHIVE, "packageVersion": VERSION, "sha256": hashlib.sha256(data).hexdigest(), "integrity": "sha512-" + base64.b64encode(hashlib.sha512(data).digest()).decode(), "sources": SOURCES, "changedFiles": changed, "changedManifestDependencies": changed_manifests, "compatibilityPatches": {name: patch["afterSha256"] for name, patch in COMPAT.items()}, "unchangedOutsidePatchedBundlesManifestsAndCompatibilityPatches": True}
+    provenance = {"archive": ARCHIVE, "packageVersion": VERSION, "sha256": hashlib.sha256(data).hexdigest(), "integrity": "sha512-" + base64.b64encode(hashlib.sha512(data).digest()).decode("utf-8"), "sources": SOURCES, "changedFiles": changed, "changedManifestDependencies": changed_manifests, "compatibilityPatches": {name: patch["afterSha256"] for name, patch in COMPAT.items()}, "unchangedOutsidePatchedBundlesManifestsAndCompatibilityPatches": True}
     (VENDOR / "npm-security-provenance.json").write_bytes((json.dumps(provenance, indent=2) + "\n").encode("utf-8"))
     print(json.dumps({"archive": str(output), "sha256": provenance["sha256"], "integrity": provenance["integrity"], "changedFiles": len(changed), "temporarySources": str(WORK) if args.keep_sources else None}, indent=2))
