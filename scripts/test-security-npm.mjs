@@ -310,10 +310,14 @@ test('tar 8 supports staged package downloads and streamed header installation',
   // A valid uncompressed header archive with its final padding delayed.
   const headers = await collect(tar.c({ cwd: root }, ['headers']));
   const checksum = createHash('sha256').update(headers).digest('hex');
+  const malformedHeaders = Buffer.from('invalid archive');
+  const malformedChecksum = createHash('sha256').update(malformedHeaders).digest('hex');
   let wrongChecksum = false;
+  let malformed = false;
   const server = createServer((req, res) => {
-    if (req.url === '/v24.0.0/SHASUMS256.txt') res.end(`${wrongChecksum ? '0'.repeat(64) : checksum}  node-v24.0.0-headers.tar.gz\n`);
+    if (req.url === '/v24.0.0/SHASUMS256.txt') res.end(`${malformed ? malformedChecksum : wrongChecksum ? '0'.repeat(64) : checksum}  node-v24.0.0-headers.tar.gz\n`);
     else if (req.url === '/v24.0.0/node-v24.0.0-headers.tar.gz') {
+      if (malformed) { res.end(malformedHeaders); return; }
       res.write(headers.subarray(0, -8));
       setTimeout(() => res.end(headers.subarray(-8)), 100);
     }
@@ -333,6 +337,9 @@ test('tar 8 supports staged package downloads and streamed header installation',
   assert.equal(fs.readFileSync(join(gyp.devDir, '24.0.0', 'include', 'node', 'fixture.h'), 'utf8'), '// fixture\n');
   wrongChecksum = true;
   await assert.rejects(npmRequire('node-gyp/lib/install.js')(gyp, ['24.0.0']), /checksum/);
+  wrongChecksum = false;
+  malformed = true;
+  await assert.rejects(npmRequire('node-gyp/lib/install.js')(gyp, ['24.0.0']), { code: 'TAR_BAD_ARCHIVE' });
 });
 
 

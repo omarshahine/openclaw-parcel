@@ -113,7 +113,7 @@ with work_context as work_directory:
         path = package / relative
         if hashlib.sha256(path.read_bytes()).hexdigest() != patch["beforeSha256"]:
             raise ValueError("Tar compatibility consumer changed: " + relative)
-        content = path.read_text()
+        content = path.read_text(encoding="utf-8")
         for edit in patch["edits"]:
             if content.count(edit["before"]) != 1:
                 raise ValueError("Tar compatibility edit is ambiguous: " + relative)
